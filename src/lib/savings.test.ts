@@ -1,45 +1,55 @@
 import { describe, expect, it } from "vitest";
 import {
   dailyShares,
+  limitFor,
+  mergeLimits,
   monthOutlook,
   quietDays,
   journey,
   monthResult,
-  planFor,
   spendingTrend,
   startMonth,
   todayAllowance,
-  totalSaved,
+  totalRemaining,
   totalSpecial,
 } from "./savings";
 
-const plans = { "2026-11": { income: 300000, goal: 50000 }, "2027-02": { income: 320000, goal: 80000 } };
+const limits = { "2026-11": { limit: 250000 }, "2027-02": { limit: 240000 } };
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOString();
 
-describe("計画", () => {
-  it("いちばん古い計画の月から数え始める", () => {
-    expect(startMonth(plans)).toBe("2026-11");
+describe("利用限度", () => {
+  it("いちばん古い利用限度の月から数え始める", () => {
+    expect(startMonth(limits)).toBe("2026-11");
     expect(startMonth({})).toBeNull();
   });
-  it("その月以前でいちばん新しい計画を使う。数え始めより前は無い", () => {
-    expect(planFor(plans, "2026-10")).toBeNull();
-    expect(planFor(plans, "2027-01")).toEqual(plans["2026-11"]);
-    expect(planFor(plans, "2027-02")).toEqual(plans["2027-02"]);
-    expect(planFor(plans, "2028-05")).toEqual(plans["2027-02"]);
+  it("その月以前でいちばん新しい利用限度を使う。数え始めより前は無い", () => {
+    expect(limitFor(limits, "2026-10")).toBeNull();
+    expect(limitFor(limits, "2027-01")).toEqual(limits["2026-11"]);
+    expect(limitFor(limits, "2027-02")).toEqual(limits["2027-02"]);
+    expect(limitFor(limits, "2028-05")).toEqual(limits["2027-02"]);
+  });
+  it("前の版の計画しかない月は、限度 = income − goal として読み替える", () => {
+    const merged = mergeLimits({}, { "2026-11": { income: 300000, goal: 50000 } });
+    expect(merged).toEqual({ "2026-11": { limit: 250000 } });
+  });
+  it("同じ月に利用限度と前の版の計画があれば、利用限度を優先する", () => {
+    const merged = mergeLimits(
+      { "2027-02": { limit: 240000 } },
+      { "2026-11": { income: 300000, goal: 50000 }, "2027-02": { income: 320000, goal: 80000 } },
+    );
+    expect(merged).toEqual({ "2026-11": { limit: 250000 }, "2027-02": { limit: 240000 } });
+    expect(limitFor(merged, "2027-01")).toEqual({ limit: 250000 });
   });
 });
 
 describe("月の結果", () => {
-  it("使えるお金の中なら、貯金は目標のまま守られる", () => {
-    const r = monthResult({ income: 300000, goal: 50000 }, 200000);
-    expect(r).toMatchObject({ budget: 250000, left: 50000, over: 0, kept: 50000, saved: 100000 });
+  it("限度の中なら、のこりと余らせた額が出る", () => {
+    const r = monthResult(250000, 200000);
+    expect(r).toMatchObject({ limit: 250000, left: 50000, over: 0, remaining: 50000 });
   });
-  it("使いすぎた分は貯金に食い込む", () => {
-    const r = monthResult({ income: 300000, goal: 50000 }, 262000);
-    expect(r).toMatchObject({ left: 0, over: 12000, kept: 38000, saved: 38000 });
-  });
-  it("手取りより多く使えばマイナスになる", () => {
-    expect(monthResult({ income: 300000, goal: 50000 }, 310000).saved).toBe(-10000);
+  it("限度をこえたら、こえた分とマイナスの余らせた額が出る", () => {
+    const r = monthResult(250000, 262000);
+    expect(r).toMatchObject({ left: 0, over: 12000, remaining: -12000 });
   });
 });
 
@@ -73,7 +83,7 @@ describe("今日あといくら", () => {
     const a = todayAllowance(100000, [{ amount: 30000, date: at(2026, 11, 21), isFixed: true }], today);
     expect(a).toMatchObject({ perDay: 7000, spentToday: 0, leftToday: 7000 });
   });
-  it("特別費は今日の分にも、使えるお金にも数えない", () => {
+  it("特別費は今日の分にも、利用限度にも数えない", () => {
     const a = todayAllowance(
       100000,
       [
@@ -90,9 +100,9 @@ describe("今日あといくら", () => {
 });
 
 describe("あゆみ", () => {
-  it("数え始めから今月までを新しい順に。貯まった額は締まった月だけ足す", () => {
+  it("数え始めから今月までを新しい順に。余らせた額は締まった月だけ足し、こえた月はマイナスで数える", () => {
     const months = journey(
-      plans,
+      limits,
       [
         { amount: 240000, date: at(2026, 11, 3) },
         { amount: 260000, date: at(2026, 12, 3) },
@@ -103,12 +113,13 @@ describe("あゆみ", () => {
     );
     expect(months.map((m) => m.month)).toEqual(["2027-01", "2026-12", "2026-11"]);
     expect(months.map((m) => m.closed)).toEqual([false, true, true]);
-    expect(months[1].result).toMatchObject({ over: 10000, saved: 40000 });
-    expect(totalSaved(months)).toBe(60000 + 40000);
+    expect(months[1]).toMatchObject({ limit: 250000 });
+    expect(months[1].result).toMatchObject({ over: 10000, remaining: -10000 });
+    expect(totalRemaining(months)).toBe(10000 - 10000);
   });
-  it("特別費は月の結果に数えず、これまでに貯まった額からは引く", () => {
+  it("特別費は月の結果にも、これまでに余らせた額にも数えず、別に出す", () => {
     const months = journey(
-      plans,
+      limits,
       [
         { amount: 240000, date: at(2026, 11, 3) },
         { amount: 120000, date: at(2026, 11, 20), isSpecial: true },
@@ -116,11 +127,17 @@ describe("あゆみ", () => {
       new Date(2026, 11, 15),
     );
     expect(months[1]).toMatchObject({ month: "2026-11", special: 120000 });
-    expect(months[1].result).toMatchObject({ over: 0, kept: 50000, saved: 60000 });
+    expect(months[1].result).toMatchObject({ over: 0, remaining: 10000 });
     expect(totalSpecial(months)).toBe(120000);
-    expect(totalSaved(months)).toBe(60000 - 120000);
+    expect(totalRemaining(months)).toBe(10000);
   });
-  it("推移は今月までを古い順に。計画より前の月も、特別費も分けて出す", () => {
+  it("前の版の計画から読み替えた限度でも、過去の月がそのまま出る", () => {
+    const merged = mergeLimits({}, { "2026-11": { income: 300000, goal: 50000 } });
+    const months = journey(merged, [{ amount: 240000, date: at(2026, 11, 3) }], new Date(2026, 11, 15));
+    expect(months[1]).toMatchObject({ month: "2026-11", limit: 250000 });
+    expect(months[1].result.remaining).toBe(10000);
+  });
+  it("推移は今月までを古い順に。利用限度より前の月も、特別費も分けて出す", () => {
     const trend = spendingTrend(
       [
         { amount: 1000, date: at(2026, 9, 3) },
@@ -136,7 +153,7 @@ describe("あゆみ", () => {
       { month: "2026-11", normal: 2000, special: 500 },
     ]);
   });
-  it("計画がなければ空", () => {
+  it("利用限度がなければ空", () => {
     expect(journey({}, [])).toEqual([]);
   });
 });
@@ -172,25 +189,24 @@ describe("暦の升", () => {
     expect(days.map((d) => d.when).slice(2, 5)).toEqual(["past", "today", "future"]);
     expect(quietDays(days)).toBe(1);
   });
-  it("計画が無ければ、その日の分は無い", () => {
+  it("利用限度が無ければ、その日の分は無い", () => {
     expect(dailyShares(null, exps, 2026, 11)[0].share).toBeNull();
   });
 });
 
 describe("月末の見込み", () => {
-  const plan = { income: 300000, goal: 50000 };
   it("ふだんの支出だけを今日までのペースで伸ばし、固定費と特別費は伸ばさない", () => {
     const o = monthOutlook(
-      plan,
+      250000,
       [{ amount: 80000, isFixed: true }, { amount: 30000 }, { amount: 100000, isSpecial: true }],
       new Date(2026, 10, 10, 12),
     );
-    // 30000 ÷ 10日 × 30日 = 90000、＋ 固定費 80000
-    expect(o).toMatchObject({ elapsed: 10, days: 30, spent: 170000, saved: 130000, diff: 80000 });
+    // 30000 ÷ 10日 × 30日 = 90000、＋ 固定費 80000。限度 250000 − 170000 = 80000 余らせる見込み
+    expect(o).toMatchObject({ elapsed: 10, days: 30, spent: 170000, remaining: 80000 });
   });
-  it("ペースが速ければ、目標に届かない見込みになる", () => {
-    const o = monthOutlook(plan, [{ amount: 100000 }], new Date(2026, 10, 10, 12));
-    expect(o.saved).toBe(0);
-    expect(o.diff).toBe(-50000);
+  it("ペースが速ければ、限度をこえる見込みになる", () => {
+    const o = monthOutlook(250000, [{ amount: 100000 }], new Date(2026, 10, 10, 12));
+    expect(o.spent).toBe(300000);
+    expect(o.remaining).toBe(-50000);
   });
 });

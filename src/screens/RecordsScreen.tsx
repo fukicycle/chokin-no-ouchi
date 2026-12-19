@@ -22,11 +22,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useExpensesInRange } from "../data/hooks";
 import { useDayNotes, type DayNote, type DayNotes } from "../data/notes";
-import { usePlans } from "../data/plan";
+import { useLimits } from "../data/plan";
 import type { Expense } from "../data/types";
 import { dayKey, formatDay, formatYen } from "../lib/format";
 import { addMonths, monthRange, parseMonthKey, toMonthKey } from "../lib/months";
-import { budgetOf, dailyShares, planFor, quietDays, sumAmount, type DayShare } from "../lib/savings";
+import { dailyShares, limitFor, quietDays, sumAmount, type DayShare } from "../lib/savings";
 import { dayKeyToDate, useToday } from "../lib/useToday";
 import { Amount } from "../ui/Amount";
 import { ExpenseRow } from "../ui/ExpenseRow";
@@ -43,7 +43,7 @@ export function RecordsScreen() {
   const { year, month: m } = parseMonthKey(month);
   const { start, end } = monthRange(year, m);
   const { expenses, loading, refreshing } = useExpensesInRange(start, end);
-  const { plans } = usePlans();
+  const { limits } = useLimits();
   const { value: notes } = useDayNotes(month);
   // メモのシート。seq は開くたびに増やす（前に打ちかけた内容を持ち越さない）
   const [noteTarget, setNoteTarget] = useState<{ seq: number; key: string } | null>(null);
@@ -52,12 +52,12 @@ export function RecordsScreen() {
     setNoteTarget((t) => ({ seq: (t?.seq ?? 0) + 1, key }));
     setNoteOpen(true);
   };
-  const plan = planFor(plans, month);
+  const entry = limitFor(limits, month);
   const isCurrent = month >= toMonthKey(dayKeyToDate(todayKey));
 
   const days = useMemo(
-    () => dailyShares(plan ? budgetOf(plan) : null, expenses, year, m, dayKeyToDate(todayKey)),
-    [plan, expenses, year, m, todayKey],
+    () => dailyShares(entry?.limit ?? null, expenses, year, m, dayKeyToDate(todayKey)),
+    [entry, expenses, year, m, todayKey],
   );
 
   // 選んでいたカテゴリーがこの月に無ければ、まとめに戻す（暦の日も、この月の日でなければ外す）
@@ -153,7 +153,7 @@ export function RecordsScreen() {
               days={days}
               expenses={expenses}
               loading={loading}
-              hasPlan={plan !== null}
+              hasLimit={entry !== null}
               notes={notes}
               onCategory={(name) => setFocus({ kind: "category", name })}
               onDay={(key) => setFocus({ kind: "day", key })}
@@ -188,7 +188,7 @@ function MonthView({
   days,
   expenses,
   loading,
-  hasPlan,
+  hasLimit,
   notes,
   onCategory,
   onDay,
@@ -197,7 +197,7 @@ function MonthView({
   days: DayShare[];
   expenses: Expense[];
   loading: boolean;
-  hasPlan: boolean;
+  hasLimit: boolean;
   notes: DayNotes;
   onCategory: (name: string) => void;
   onDay: (key: string) => void;
@@ -295,7 +295,7 @@ function MonthView({
       <p className="cal-legend">
         <span>
           <i className="legend-fill" aria-hidden="true" />
-          {hasPlan ? "升の色はその日の分に対して使った割合" : "升の色はその月でいちばん使った日に対する割合"}
+          {hasLimit ? "升の色はその日の分に対して使った割合" : "升の色はその月でいちばん使った日に対する割合"}
         </span>
         <span>
           <i className="cal-mark cal-mark--fixed" aria-hidden="true" />
