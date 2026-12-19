@@ -3,7 +3,7 @@
 
   見た目の約束
   - 本文は地に直接置く。ガラスの札は、画面でいちばん見てほしいまとまりに一枚だけ（.summary）
-  - 差し色のグラデーションは「貯まるお金」だけ（今月の貯金・帯の貯金・あゆみの棒）と主ボタン
+  - 差し色のグラデーションは「限度に対して余らせた額」だけ（今月ののこり・あゆみの棒）と主ボタン
   - 沈める＝受け皿・選んでいるもの、浮かせる＝押せるもの
   - 数字が入る所は、届く前から同じ大きさを取っておく（届いたときにまわりが動かない）
 */
@@ -181,7 +181,7 @@
   color: var(--app-ink-muted);
 }
 
-/* 手取りの行き先の帯。左から「つかった」、右端に「ちょきん」。使いすぎると食い込む */
+/* 利用限度に対する帯。「つかった／のこり」の2区分で、限度をこえた分は赤く伸びる */
 .flow {
   position: relative;
   height: 24px;
@@ -201,10 +201,6 @@
     width 0.5s var(--app-ease),
     left 0.5s var(--app-ease);
 }
-.flow-saving {
-  right: 0;
-  background: var(--fk-accent-gradient);
-}
 .flow-spent {
   left: 0;
   border-radius: 0 var(--fk-radius-pill) var(--fk-radius-pill) 0;
@@ -215,7 +211,7 @@
 }
 .flow-legend {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: var(--fk-space-3);
   margin: var(--fk-space-3) 0 0;
 }
@@ -252,9 +248,6 @@
   box-shadow:
     inset 1px 1px 2px var(--fk-shade),
     inset -1px -1px 2px var(--fk-light);
-}
-.swatch--saving {
-  background: var(--fk-accent-gradient);
 }
 .swatch--special {
   box-shadow: inset 0 0 0 2px var(--app-spent);
@@ -313,7 +306,7 @@
   color: var(--app-ink-muted);
   word-break: auto-phrase;
 }
-/* 月末の見込み：あゆみの月ごとの棒と同じ形（棒＝貯まる額、細い印＝目標） */
+/* 月末の見込み：あゆみの月ごとの棒と同じ形（棒＝余らせる見込み、細い印＝利用限度） */
 .outlook-amount {
   margin: var(--fk-space-1) 0 var(--fk-space-3);
   font-family: var(--app-font-display);
@@ -327,18 +320,7 @@
 .outlook-track {
   display: block;
 }
-/* 上乗せの見込み：まだ決まっていないので輪郭だけ（あゆみの「途中」の月と同じ） */
-.outlook-extra {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  margin-left: var(--fk-space-1);
-  border-radius: var(--fk-radius-pill);
-  box-shadow: inset 0 0 0 2px var(--fk-accent);
-  transition:
-    width 0.5s var(--app-ease),
-    left 0.5s var(--app-ease);
-}
+/* 余らせる見込み：まだ決まっていないので輪郭だけ（あゆみの「途中」の月と同じ） */
 .today-note.is-short {
   color: var(--fk-ink);
 }
@@ -720,7 +702,7 @@
 }
 .month-sums {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: var(--fk-space-3);
   margin: var(--fk-space-2) 0 var(--fk-space-4);
 }
@@ -1180,7 +1162,7 @@
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   color: var(--app-ink-muted);
-  /* 「使えるお金」の線と重なっても読めるように、地の色でふちどる */
+  /* 利用限度の線と重なっても読めるように、地の色でふちどる */
   text-shadow:
     0 0 3px var(--fk-ground),
     0 0 3px var(--fk-ground),
@@ -1220,7 +1202,7 @@
 .trend-col:active .trend-normal {
   background: var(--fk-ink);
 }
-/* 今の「使えるお金」の線。棒の領域（下の月の行 24px を除く）に対する高さで置く */
+/* 今の利用限度の線。棒の領域（下の月の行 24px を除く）に対する高さで置く */
 .trend-budget {
   position: absolute;
   left: 0;
@@ -1458,7 +1440,7 @@
   justify-content: space-between;
   gap: var(--fk-space-3);
 }
-/* 貯金の計画：引き算の結果。高さを決めておく */
+/* 利用限度：固定費を引いた結果。高さを決めておく */
 .plan-result {
   display: grid;
   padding: var(--fk-space-2) 0 0;

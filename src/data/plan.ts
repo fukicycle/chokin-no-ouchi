@@ -1,22 +1,39 @@
-// 貯金の計画（家族で共有）。budgets/{familyId} に置く。
-//   monthlyBudget …… 使えるお金（手取り − 貯めたい額）。前の版（v2）もこの値を読むので、いつもそろえておく
-//   plans/{YYYY-MM} … その月から有効な計画 { income, goal }（計算は src/lib/savings.ts）
-//   notes/{YYYY-MM-DD} 日ごとのメモ（src/data/notes.ts）。増えていくので、計画を読むときは budgets ごとではなく
-//                      plans と monthlyBudget だけを購読する
+// 利用限度（家族で共有）。budgets/{familyId} に置く。
+//   limits/{YYYY-MM} … その月から有効な利用限度 { limit }（計算は src/lib/savings.ts）
+//   plans/{YYYY-MM}  … 前の版の計画 { income, goal }。消さずに、限度 = income − goal として読み替える
+//   monthlyBudget …… 利用限度そのもの。v2 もこの値を読むので、いつもそろえておく
+//   notes/{YYYY-MM-DD} 日ごとのメモ（src/data/notes.ts）。増えていくので、限度を読むときは budgets ごとではなく
+//                      limits・plans・monthlyBudget だけを購読する
 import { onValue, ref, update } from "firebase/database";
 import { useCallback } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { database } from "../firebase/config";
 import { toMonthKey } from "../lib/months";
-import { budgetOf, type Plan, type Plans } from "../lib/savings";
+import {
+  mergeLimits,
+  type LegacyPlan,
+  type LegacyPlans,
+  type Limits,
+  type MonthlyLimit,
+} from "../lib/savings";
 import { useLive } from "./useLive";
 
-type BudgetDoc = { plans: Plans; legacyBudget: number };
-const EMPTY: BudgetDoc = { plans: {}, legacyBudget: 0 };
+type BudgetDoc = { limits: Limits; legacyBudget: number };
+const EMPTY: BudgetDoc = { limits: {}, legacyBudget: 0 };
 
-const toPlans = (raw: unknown): Plans => {
-  const plans: Plans = {};
-  for (const [month, v] of Object.entries((raw ?? {}) as Record<string, Partial<Plan>>)) {
+const toLimits = (raw: unknown): Limits => {
+  const limits: Limits = {};
+  for (const [month, v] of Object.entries((raw ?? {}) as Record<string, Partial<MonthlyLimit>>)) {
+    if (/^\d{4}-\d{2}$/.test(month) && v && Number(v.limit) > 0) {
+      limits[month] = { limit: Number(v.limit) };
+    }
+  }
+  return limits;
+};
+
+const toLegacyPlans = (raw: unknown): LegacyPlans => {
+  const plans: LegacyPlans = {};
+  for (const [month, v] of Object.entries((raw ?? {}) as Record<string, Partial<LegacyPlan>>)) {
     if (/^\d{4}-\d{2}$/.test(month) && v && Number(v.income) > 0) {
       plans[month] = { income: Number(v.income) || 0, goal: Number(v.goal) || 0 };
     }
@@ -24,17 +41,26 @@ const toPlans = (raw: unknown): Plans => {
   return plans;
 };
 
-export function usePlans() {
+export function useLimits() {
   const { familyId } = useAuth();
   const { value, loading } = useLive<BudgetDoc>(
-    familyId ? `plans|${familyId}` : null,
+    familyId ? `limits|${familyId}` : null,
     (set) => {
-      // 2つの場所を購読し、両方そろってから渡す（片方だけで「計画が無い」と描かないように）
-      let plans: Plans | undefined;
+      // 3つの場所を購読し、全部そろってから渡す（片方だけで「限度が無い」と描かないように）
+      let limits: Limits | undefined;
+      let legacyPlans: LegacyPlans | undefined;
       let legacy: number | undefined;
-      const emit = () => plans !== undefined && legacy !== undefined && set({ plans, legacyBudget: legacy });
+      const emit = () =>
+        limits !== undefined &&
+        legacyPlans !== undefined &&
+        legacy !== undefined &&
+        set({ limits: mergeLimits(limits, legacyPlans), legacyBudget: legacy });
+      const offLimits = onValue(ref(database, `budgets/${familyId}/limits`), (s) => {
+        limits = toLimits(s.val());
+        emit();
+      });
       const offPlans = onValue(ref(database, `budgets/${familyId}/plans`), (s) => {
-        plans = toPlans(s.val());
+        legacyPlans = toLegacyPlans(s.val());
         emit();
       });
       const offLegacy = onValue(ref(database, `budgets/${familyId}/monthlyBudget`), (s) => {
@@ -42,6 +68,7 @@ export function usePlans() {
         emit();
       });
       return () => {
+        offLimits();
         offPlans();
         offLegacy();
       };
@@ -49,17 +76,17 @@ export function usePlans() {
     EMPTY,
   );
 
-  /** 今月から有効な計画として保存する（先月までの結果は変わらない） */
-  const savePlan = useCallback(
-    async (plan: Plan) => {
+  /** 今月から有効な利用限度として保存する（先月までの結果は変わらない。古い計画は消さない） */
+  const saveLimit = useCallback(
+    async (limit: number) => {
       if (!familyId) return;
       await update(ref(database, `budgets/${familyId}`), {
-        [`plans/${toMonthKey(new Date())}`]: plan,
-        monthlyBudget: budgetOf(plan),
+        [`limits/${toMonthKey(new Date())}`]: { limit },
+        monthlyBudget: limit,
       });
     },
     [familyId],
   );
 
-  return { plans: value.plans, legacyBudget: value.legacyBudget, loading, savePlan };
+  return { limits: value.limits, legacyBudget: value.legacyBudget, loading, saveLimit };
 }

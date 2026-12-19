@@ -1,62 +1,74 @@
-// 貯金の計算（先取り貯金）。
+// 利用限度の計算。
 //
-// 月の手取り（income）から、先に貯めたい額（goal）を取り分ける。残りが「使えるお金」。
-//   使えるお金 = 手取り − 貯めたい額
-//   その月に貯まった額 = 手取り − 使った額（使えるお金が余れば目標より多く、使いすぎれば少なくなる）
+// その月に使っていい額（利用限度）を1つ決める。収入は記録しない。
+//   のこり = 利用限度 − 使った額（こえたらマイナス）
+//   余らせた額 = 利用限度 − 使った額（月を締めたときの読み方。実際の貯金額ではない）
 //
 // 特別費（isSpecial。車検・結婚式など）は、ふだんの暮らしの外の出費なので
-//   ・「使えるお金」「今日あといくら」「その月の貯金が守れたか」には数えない（入れると、その月の数字が意味をなさなくなる）
-//   ・これまでに貯まったお金からは引く（実際に手元から出ていったお金なので、ここは正直に減らす）
+//   ・利用限度・今日の分・月ごとの判定には数えず、別に表示する
 //
-// 計画は budgets/{familyId}/plans/{YYYY-MM} に「その月から有効」として残す。
-// 手取りや目標を変えても、前の月までの結果は変わらない。いちばん古い計画の月から数え始める。
+// 利用限度は budgets/{familyId}/limits/{YYYY-MM} に「その月から有効」として残す。
+// 前の版の計画 budgets/{familyId}/plans/{YYYY-MM} { income, goal } しかない月は、
+// 利用限度 = income − goal として読み替える（移行はしない。古い計画は消さない）。
+// いちばん古い利用限度（読み替えを含む）の月から数え始め、それより前の月は数えない。
 import type { Expense } from "../data/types";
 import { addMonths, daysInMonth, parseMonthKey, toMonthKey, type MonthKey } from "./months";
 import { dayKey } from "./format";
 
-export type Plan = { income: number; goal: number };
-export type Plans = Record<MonthKey, Plan>;
+/** その月から有効な利用限度 */
+export type MonthlyLimit = { limit: number };
+export type Limits = Record<MonthKey, MonthlyLimit>;
 
-/** 数え始めの月（いちばん古い計画）。計画がなければ null */
-export const startMonth = (plans: Plans): MonthKey | null => Object.keys(plans).sort()[0] ?? null;
+/** 前の版の計画（読み替えのためだけに残す） */
+export type LegacyPlan = { income: number; goal: number };
+export type LegacyPlans = Record<MonthKey, LegacyPlan>;
 
-/** その月に有効な計画（その月以前でいちばん新しいもの）。数え始めより前の月は null */
-export const planFor = (plans: Plans, month: MonthKey): Plan | null => {
-  const key = Object.keys(plans)
+/**
+ * 利用限度と、前の版の計画を1つの並びにする。
+ * 同じ月に両方あれば利用限度を優先し、計画しかない月は income − goal を限度として読む。
+ */
+export const mergeLimits = (limits: Limits, legacyPlans: LegacyPlans): Limits => {
+  const merged: Limits = {};
+  for (const [month, plan] of Object.entries(legacyPlans)) {
+    merged[month] = { limit: Math.max(0, plan.income - plan.goal) };
+  }
+  for (const [month, entry] of Object.entries(limits)) {
+    merged[month] = entry;
+  }
+  return merged;
+};
+
+/** 数え始めの月（いちばん古い利用限度）。無ければ null */
+export const startMonth = (limits: Limits): MonthKey | null => Object.keys(limits).sort()[0] ?? null;
+
+/** その月に有効な利用限度（その月以前でいちばん新しいもの）。数え始めより前の月は null */
+export const limitFor = (limits: Limits, month: MonthKey): MonthlyLimit | null => {
+  const key = Object.keys(limits)
     .filter((k) => k <= month)
     .sort()
     .pop();
-  return key ? plans[key] : null;
+  return key ? limits[key] : null;
 };
-
-export const budgetOf = (plan: Plan) => Math.max(0, plan.income - plan.goal);
 
 export type MonthResult = {
-  /** 使えるお金 */
-  budget: number;
+  /** 利用限度 */
+  limit: number;
   spent: number;
-  /** 使えるお金の残り（使いすぎたら 0） */
+  /** のこり（限度をこえたら 0） */
   left: number;
-  /** 貯金に食い込んだ額（使えるお金をこえた分） */
+  /** 限度をこえた額 */
   over: number;
-  /** 貯まった額（月の途中なら、いま守れている額）。使えるお金の残りは含めない */
-  kept: number;
-  /** 月を締めたときに貯まる額 = 手取り − 使った額 */
-  saved: number;
+  /** 余らせた額 = 利用限度 − 使った額（こえたらマイナス。実際の貯金額ではない） */
+  remaining: number;
 };
 
-export const monthResult = (plan: Plan, spent: number): MonthResult => {
-  const budget = budgetOf(plan);
-  const over = Math.max(0, spent - budget);
-  return {
-    budget,
-    spent,
-    left: Math.max(0, budget - spent),
-    over,
-    kept: plan.goal - over,
-    saved: plan.income - spent,
-  };
-};
+export const monthResult = (limit: number, spent: number): MonthResult => ({
+  limit,
+  spent,
+  left: Math.max(0, limit - spent),
+  over: Math.max(0, spent - limit),
+  remaining: limit - spent,
+});
 
 export const sumAmount = (expenses: Pick<Expense, "amount">[]) =>
   expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -87,7 +99,7 @@ export type TodayAllowance = {
  * 固定費は月の初めにその月の分がすべて記録されるので、残りはふだんの支出だけで分ければよい。
  */
 export const todayAllowance = (
-  budget: number,
+  limit: number,
   allMonthExpenses: Pick<Expense, "amount" | "date" | "isFixed" | "isSpecial">[],
   today = new Date(),
 ): TodayAllowance => {
@@ -97,9 +109,9 @@ export const todayAllowance = (
   const spent = sumAmount(monthExpenses);
   const spentToday = sumAmount(monthExpenses.filter((e) => !e.isFixed && dayKey(new Date(e.date)) === key));
   // 今朝の時点の残り
-  const leftThisMorning = Math.max(0, budget - (spent - spentToday));
+  const leftThisMorning = Math.max(0, limit - (spent - spentToday));
   const perDay = Math.floor(leftThisMorning / daysLeft);
-  const leftNow = Math.max(0, budget - spent);
+  const leftNow = Math.max(0, limit - spent);
   return {
     daysLeft,
     perDay,
@@ -112,10 +124,11 @@ export const todayAllowance = (
 
 export type JourneyMonth = {
   month: MonthKey;
-  plan: Plan;
+  /** その月の利用限度 */
+  limit: number;
   /** ふだんの支出での結果（特別費は数えない） */
   result: MonthResult;
-  /** その月の特別費 */
+  /** その月の特別費（限度には数えず、別に表示する） */
   special: number;
   /** 締まった月（先月まで） */
   closed: boolean;
@@ -135,18 +148,18 @@ const byMonth = (expenses: Dated[]) => {
 };
 
 /** 数え始めの月から今月までの、月ごとの結果（新しい順） */
-export const journey = (plans: Plans, expenses: Dated[], today = new Date()): JourneyMonth[] => {
-  const first = startMonth(plans);
+export const journey = (limits: Limits, expenses: Dated[], today = new Date()): JourneyMonth[] => {
+  const first = startMonth(limits);
   if (!first) return [];
   const { normal, special } = byMonth(expenses);
   const current = toMonthKey(today);
   const months: JourneyMonth[] = [];
   for (let m = first; m <= current; m = addMonths(m, 1)) {
-    const plan = planFor(plans, m)!;
+    const entry = limitFor(limits, m)!;
     months.push({
       month: m,
-      plan,
-      result: monthResult(plan, normal.get(m) ?? 0),
+      limit: entry.limit,
+      result: monthResult(entry.limit, normal.get(m) ?? 0),
       special: special.get(m) ?? 0,
       closed: m < current,
     });
@@ -154,9 +167,12 @@ export const journey = (plans: Plans, expenses: Dated[], today = new Date()): Jo
   return months.reverse();
 };
 
-/** これまでに貯まった額（締まった月だけ）。特別費は、出た分だけ引く */
-export const totalSaved = (months: JourneyMonth[]) =>
-  months.filter((m) => m.closed).reduce((s, m) => s + m.result.saved - m.special, 0);
+/**
+ * これまでに余らせた額（締まった月だけ。限度をこえた月はマイナスで数える）。
+ * 特別費は引かない（限度の外の出費として別に表示する）。実際の貯金額ではない。
+ */
+export const totalRemaining = (months: JourneyMonth[]) =>
+  months.filter((m) => m.closed).reduce((s, m) => s + m.result.remaining, 0);
 
 /** これまでの特別費（締まった月だけ） */
 export const totalSpecial = (months: JourneyMonth[]) =>
@@ -164,7 +180,7 @@ export const totalSpecial = (months: JourneyMonth[]) =>
 
 export type TrendMonth = { month: MonthKey; normal: number; special: number };
 
-/** 使ったお金の推移。今月までの count ヶ月（古い順）。計画を立てる前の月も含む */
+/** 使ったお金の推移。今月までの count ヶ月（古い順）。利用限度を決める前の月も含む */
 export const spendingTrend = (expenses: Dated[], count = 12, today = new Date()): TrendMonth[] => {
   const { normal, special } = byMonth(expenses);
   const current = toMonthKey(today);
@@ -191,7 +207,7 @@ export type DayShare = {
   special: number;
   /**
    * その日の分（その日の朝の残り ÷ 月末までの日数）。「ちょきん」の「今日の分」と同じ数え方なので、
-   * 過去の日は「その日に画面で見ていた額」になる。計画がなければ null
+   * 過去の日は「その日に画面で見ていた額」になる。利用限度がなければ null
    */
   share: number | null;
   when: "past" | "today" | "future";
@@ -203,7 +219,7 @@ export type DayShare = {
  * 特別費はどこにも数えない（印だけ付ける）。
  */
 export const dailyShares = (
-  budget: number | null,
+  limit: number | null,
   monthExpenses: Pick<Expense, "amount" | "date" | "isFixed" | "isSpecial">[],
   year: number,
   month: number,
@@ -234,8 +250,7 @@ export const dailyShares = (
       normal: spent,
       fixed: fixed.get(day) ?? 0,
       special: special.get(day) ?? 0,
-      share:
-        budget === null ? null : Math.floor(Math.max(0, budget - fixedTotal - before) / (days - day + 1)),
+      share: limit === null ? null : Math.floor(Math.max(0, limit - fixedTotal - before) / (days - day + 1)),
       when: key < todayKey ? "past" : key === todayKey ? "today" : "future",
     });
     before += spent;
@@ -252,10 +267,8 @@ export type Outlook = {
   days: number;
   /** このままのペースで使ったときの、月の使ったお金（固定費を含む。特別費は含めない） */
   spent: number;
-  /** 月末に貯まる見込み（手取り − 使ったお金の見込み） */
-  saved: number;
-  /** 目標との差（プラスなら目標より多い） */
-  diff: number;
+  /** 月末に余らせる見込み（利用限度 − 使ったお金の見込み。こえる見込みならマイナス） */
+  remaining: number;
 };
 
 /**
@@ -263,7 +276,7 @@ export type Outlook = {
  * （固定費は月の初めに全部記録されるので、伸ばすと二重に数えてしまう）。特別費は数えない。
  */
 export const monthOutlook = (
-  plan: Plan,
+  limit: number,
   monthExpenses: Pick<Expense, "amount" | "isFixed" | "isSpecial">[],
   today = new Date(),
 ): Outlook => {
@@ -273,6 +286,5 @@ export const monthOutlook = (
   const fixed = sumAmount(normal.filter((e) => e.isFixed));
   const variable = sumAmount(normal.filter((e) => !e.isFixed));
   const spent = fixed + Math.round((variable / elapsed) * days);
-  const saved = plan.income - spent;
-  return { elapsed, days, spent, saved, diff: saved - plan.goal };
+  return { elapsed, days, spent, remaining: limit - spent };
 };
