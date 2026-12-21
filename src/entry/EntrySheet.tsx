@@ -257,7 +257,7 @@ function EntryForm({
         <button
           className="chip entry-special"
           aria-pressed={special}
-          title="車検・結婚式など、ふだんの暮らしの外の出費。使えるお金には数えません"
+          title="車検・結婚式など、ふだんの暮らしの外の出費。利用限度には数えません"
           onClick={() => setSpecial(!special)}
         >
           特別費

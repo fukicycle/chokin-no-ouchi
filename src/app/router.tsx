@@ -21,7 +21,7 @@ export const router = createBrowserRouter([
       { path: "/journey", element: null },
 
       // 設定 ＞ 貯金のおうち（アプリ固有の区分から開く画面）
-      { path: "/settings/plan", element: <PlanScreen />, handle: h("貯金の計画") },
+      { path: "/settings/plan", element: <PlanScreen />, handle: h("今月の利用限度") },
       { path: "/settings/fixed-costs", element: <FixedCostsScreen />, handle: h("固定費") },
       { path: "/settings/categories", element: <CategoriesScreen />, handle: h("カテゴリーの整理") },
       { path: "/settings/family", element: <FamilyScreen />, handle: h("家族で共有") },

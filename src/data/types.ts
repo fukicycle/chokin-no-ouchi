@@ -12,7 +12,7 @@ export type Expense = {
   fixedCostId?: string;
   /**
    * 特別費（車検・結婚式など、ふだんの暮らしの外の大きな出費）。v3 で足した印。
-   * 「使えるお金」と月ごとの貯金の判定には数えず、これまでに貯まったお金からは引く（src/lib/savings.ts）
+   * 利用限度と月ごとの判定には数えず、別に表示する（src/lib/savings.ts）
    */
   isSpecial?: boolean | null;
 };

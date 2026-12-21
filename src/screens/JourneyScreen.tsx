@@ -1,27 +1,27 @@
-// あゆみ：これまでにいくら貯まったか、使い方がどう変わってきたかを見る画面（月末や、ふと確かめたくなったときに開く）。
+// あゆみ：利用限度に対してどれだけ余らせてきたか、使い方がどう変わってきたかを見る画面（月末や、ふと確かめたくなったときに開く）。
 //
 // 何をどこに置くか
-// - まとめの札（ガラスは一画面にこの一枚）：これまでに貯まったお金。締まった月（先月まで）の合計。
-//   特別費（車検・結婚式など）は、月ごとの判定には数えないが、ここからは引く（実際に出ていったお金なので）
-// - つかったお金の推移：この12ヶ月。計画を立てる前の月も出る。棒は文字の色（＝使ったお金の色）、
-//   特別費は上に輪郭だけで積む。点線は今の「使えるお金」。高さが決まっているので札のすぐ下に置く
-// - 月ごとの貯金：棒の長さは貯まった額、細い印は目標。印をこえた月には桜が付く。
-//   棒の色は差し色（＝貯まるお金の色）。今月はまだ途中なので、輪郭だけの棒にする。
+// - まとめの札（ガラスは一画面にこの一枚）：これまでに余らせたお金。締まった月（先月まで）の
+//   「利用限度 − 使った額」の合計で、限度をこえた月はマイナスで数える。実際の貯金額ではない。
+//   特別費（車検・結婚式など）は限度の外の出費として、ここにも数えず別に知らせる
+// - つかったお金の推移：この12ヶ月。利用限度を決める前の月も出る。棒は文字の色（＝使ったお金の色）、
+//   特別費は上に輪郭だけで積む。点線は今の利用限度。高さが決まっているので札のすぐ下に置く
+// - 月ごとの余らせた額：棒の長さは限度に対して余らせた額、細い印は利用限度。限度の中に収まった月には桜が付く。
+//   棒の色は差し色。今月はまだ途中なので、輪郭だけの棒にする。
 //   月が増えるほど下へ伸びるので、いちばん下に置く（届いたときに上のものを押し下げない）
 // - どの月も、押すとその月の「きろく」が開く（「なぜ多かった？」を確かめに行ける）
 import { useNavigate } from "react-router";
 import { useExpensesInRange } from "../data/hooks";
-import { usePlans } from "../data/plan";
+import { useLimits } from "../data/plan";
 import { formatMonth, formatSignedYen, formatYen } from "../lib/format";
 import { addMonths, parseMonthKey, toMonthKey, type MonthKey } from "../lib/months";
 import {
-  budgetOf,
   journey,
+  limitFor,
   monthStart,
-  planFor,
   spendingTrend,
   startMonth,
-  totalSaved,
+  totalRemaining,
   totalSpecial,
   type JourneyMonth,
   type TrendMonth,
@@ -37,8 +37,8 @@ export function JourneyScreen() {
   const todayKey = useToday();
   const today = dayKeyToDate(todayKey);
   const current = toMonthKey(today);
-  const { plans, loading: plansLoading } = usePlans();
-  const first = startMonth(plans);
+  const { limits, loading: limitsLoading } = useLimits();
+  const first = startMonth(limits);
   // 推移の12ヶ月と、数え始めの月の、古いほうから今月末まで
   const trendStart = addMonths(current, -(TREND_MONTHS - 1));
   const from = monthStart(first && first < trendStart ? first : trendStart);
@@ -47,16 +47,13 @@ export function JourneyScreen() {
   const navigate = useNavigate();
   const { showMonth } = useRecordsView();
 
-  const loading = plansLoading || expensesLoading;
-  const months = journey(plans, expenses, today);
+  const loading = limitsLoading || expensesLoading;
+  const months = journey(limits, expenses, today);
   const closed = months.filter((x) => x.closed);
-  const scale = Math.max(
-    1,
-    ...months.map((x) => Math.max(x.plan.goal, x.closed ? x.result.saved : x.result.kept)),
-  );
-  const total = totalSaved(months);
+  const scale = Math.max(1, ...months.map((x) => Math.max(x.limit, x.result.remaining)));
+  const total = totalRemaining(months);
   const special = totalSpecial(months);
-  const plan = planFor(plans, current);
+  const entry = limitFor(limits, current);
   const open = (month: MonthKey) => {
     showMonth(month);
     navigate("/records");
@@ -66,24 +63,24 @@ export function JourneyScreen() {
   return (
     <div className="page journey">
       {!loading && !first ? (
-        <section className="summary fk-glass" aria-label="貯金の計画">
+        <section className="summary fk-glass" aria-label="利用限度">
           <div className="fk-glass-bd" />
           <div className="fk-glass-in">
             <p className="summary-label">まだ数え始めていません</p>
             <p className="lead">
-              貯金の計画を立てた月から、月が終わるたびに貯まった額がここに積み上がります。
+              利用限度を決めた月から、月が終わるたびに限度に対して余らせた額がここに積み上がります。
             </p>
             <button className="fk-button fk-button--block" onClick={() => navigate("/settings/plan")}>
-              計画を立てる
+              利用限度を決める
               <Icon name="forward" size="sm" />
             </button>
           </div>
         </section>
       ) : (
-        <section className="summary fk-glass" aria-label="これまでに貯まったお金">
+        <section className="summary fk-glass" aria-label="これまでに余らせたお金">
           <div className="fk-glass-bd" />
           <div className="fk-glass-in">
-            <p className="summary-label">これまでに貯まったお金</p>
+            <p className="summary-label">これまでに余らせたお金</p>
             <p className="summary-amount">
               <Amount
                 value={total}
@@ -95,8 +92,8 @@ export function JourneyScreen() {
               {loading || !since
                 ? "　"
                 : closed.length === 0
-                  ? "今月が終わると、最初の貯金がここに入ります"
-                  : `${since.year}年${since.month}月から ${closed.length}ヶ月。目標をこえた月は ${closed.filter((x) => x.result.saved >= x.plan.goal).length}回${special > 0 ? `。特別費 ${formatYen(special)} を引いたあとの額です` : ""}`}
+                  ? "今月が終わると、最初の余らせた額がここに入ります"
+                  : `${since.year}年${since.month}月から ${closed.length}ヶ月。限度の中に収まった月は ${closed.filter((x) => x.result.remaining >= 0).length}回。実際の貯金額ではありません${special > 0 ? `。ほかに特別費 ${formatYen(special)}（限度には数えていません）` : ""}`}
             </p>
           </div>
         </section>
@@ -106,7 +103,7 @@ export function JourneyScreen() {
         <h2 className="block-title">つかったお金の推移</h2>
         <Trend
           months={spendingTrend(expenses, TREND_MONTHS, today)}
-          budget={plan ? budgetOf(plan) : 0}
+          budget={entry?.limit ?? 0}
           loading={loading}
           onOpen={open}
         />
@@ -114,7 +111,7 @@ export function JourneyScreen() {
 
       {months.length > 0 && (
         <section className="block">
-          <h2 className="block-title">月ごとの貯金</h2>
+          <h2 className="block-title">月ごとの余らせた額</h2>
           <ol className="months">
             {months.map((x) => (
               <MonthRow key={x.month} item={x} scale={scale} today={today} onOpen={() => open(x.month)} />
@@ -137,20 +134,19 @@ function MonthRow({
   today: Date;
   onOpen: () => void;
 }) {
-  const { plan, result, closed, special } = item;
-  const amount = closed ? result.saved : result.kept;
-  const reached = closed && result.saved >= plan.goal;
-  const diff = result.saved - plan.goal;
+  const { limit, result, closed, special } = item;
+  const amount = result.remaining;
+  const reached = closed && result.remaining >= 0;
   const pct = (n: number) => `${Math.min(100, Math.max(0, (n / scale) * 100))}%`;
   const note = !closed
     ? result.over > 0
-      ? `使いすぎた ${formatYen(result.over)} が食い込んでいます`
-      : `いま守れている額。使えるお金の残り ${formatYen(result.left)} も、余れば月末に加わります`
-    : diff >= 0
-      ? diff === 0
-        ? `目標 ${formatYen(plan.goal)} ちょうど`
-        : `目標 ${formatYen(plan.goal)} より ${formatYen(diff)} 多く貯まりました`
-      : `目標 ${formatYen(plan.goal)} に ${formatYen(-diff)} 届きませんでした`;
+      ? `利用限度 ${formatYen(limit)} を ${formatYen(result.over)} こえています`
+      : `利用限度 ${formatYen(limit)} のうち、のこり ${formatYen(result.left)}`
+    : result.remaining >= 0
+      ? result.remaining === 0
+        ? `利用限度 ${formatYen(limit)} ちょうど`
+        : `利用限度 ${formatYen(limit)} より ${formatYen(result.remaining)} 余らせました`
+      : `利用限度 ${formatYen(limit)} を ${formatYen(-result.remaining)} こえました`;
   return (
     <li>
       <button className="month" onClick={onOpen}>
@@ -172,7 +168,7 @@ function MonthRow({
               style={{ width: pct(amount) }}
             />
           )}
-          <span className="month-goal" style={{ left: pct(plan.goal) }} />
+          <span className="month-goal" style={{ left: pct(limit) }} />
         </span>
         <span className="month-note">
           {note}
@@ -241,7 +237,7 @@ function Trend({
         {budget > 0 && (
           <span>
             <i className="swatch-line" />
-            使えるお金 {formatYen(budget)}
+            利用限度 {formatYen(budget)}
           </span>
         )}
         <span className="trend-unit">棒の上の数字は万円</span>
