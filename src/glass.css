@@ -145,7 +145,7 @@
   width: 44px;
   height: 44px;
 }
-/* 主ボタン：翡翠の色ガラス。文字は昼も夜も白 */
+/* 主ボタン：水と同じ水色の、濃いガラス。文字は昼も夜も白 */
 :root[data-glass] .fk-button--primary {
   --skin: var(--g-gemtile);
   --skin-on: var(--g-gemtile-on);
@@ -163,7 +163,7 @@
 }
 :root[data-glass] :is(.fab, .fk-button--primary) {
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 40, 36, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 34, 48, 0.45);
 }
 :root[data-glass] .fk-button--danger {
   background: color-mix(in srgb, var(--app-error) 86%, transparent);
@@ -523,7 +523,7 @@
   background: linear-gradient(color-mix(in srgb, var(--app-water) 60%, transparent), var(--app-water));
 }
 
-/* ---- 管：月ごとの棒と月末の見込み。余らせた額が、翡翠の水で入る ---- */
+/* ---- 管：月ごとの棒と月末の見込み。余らせた額が、水色の水で入る ---- */
 :root[data-glass] .month-track {
   --out: 10px;
   --cut: 18px;

@@ -8,7 +8,7 @@
 //   （v3.4.0 は毎コマ光を計算し直していて、iPhone でカクついた。毎コマ描く作りには戻さない）
 // - 光の計算ができない端末では、CSS だけの器になる（.vessel-plain）
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { glassRenderer, type Piece } from "./renderer";
+import { absorb, glassRenderer, type Piece } from "./renderer";
 import { room, watchRoom } from "./room";
 import { glassShown } from "./skins";
 import { FRAME, settle, stillWater, type Water } from "./water";
@@ -132,7 +132,7 @@ export function Vessel({
             depth: 26,
             level: wet ? H / 2 - WALL - height() : H / 2 - WALL + 14,
             full: wet,
-            sigma: r.dark ? [1.5, 0.35, 0.36] : [1.35, 0.26, 0.24],
+            sigma: absorb(r.water, r.dark ? 0.88 : 0.75),
           },
         };
         const src = gl.piece(piece, r, scale);

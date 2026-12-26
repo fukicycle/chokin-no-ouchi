@@ -5,7 +5,20 @@ import { GLASS_FRAG, PHOTON_FRAG, PHOTON_VERT, SCENE_FRAG, VERT } from "./shader
 export type Rgb = [number, number, number];
 
 /** 部屋の明るさ。昼と夜で替わるもの */
-export type Room = { g1: Rgb; g2: Rgb; dark: boolean; screen: [number, number] };
+export type Room = {
+  g1: Rgb;
+  g2: Rgb;
+  dark: boolean;
+  screen: [number, number];
+  /** 水と色ガラスの色。光の量に直した値（0〜1）。ガラスの色はすべてここから計算する */
+  water: Rgb;
+};
+
+const each = (c: Rgb, f: (v: number) => number): Rgb => [f(c[0]), f(c[1]), f(c[2])];
+/** その色に見えるために、ガラスや水が吸う光の量（厚いほど濃くなる） */
+export const absorb = (c: Rgb, k: number): Rgb => each(c, (v) => -Math.log(Math.max(v, 0.02)) * k);
+/** 色ガラスが内側から返す光。二乗すると、色の鮮やかさが増す */
+export const shine = (c: Rgb, k: number): Rgb => each(c, (v) => v * v * k);
 
 export type Piece = {
   /** 大きさと、影や光がはみ出す分（px） */
@@ -30,7 +43,6 @@ export type Piece = {
   vessel?: { inset: number; depth: number; level: number; full?: boolean; sigma: Rgb };
 };
 
-const GLASS_TINT: Rgb = [0.2, 0.05, 0.05];
 const LIGHT: Rgb = (() => {
   const v: Rgb = [0.2, 0.36, -1];
   const l = Math.hypot(...v);
@@ -128,12 +140,12 @@ function create() {
   const target = gl.createFramebuffer();
   let mapSize = "";
 
-  const shape = (at: (n: string) => WebGLUniformLocation, x: Piece) => {
+  const shape = (at: (n: string) => WebGLUniformLocation, x: Piece, r: Room) => {
     gl.uniform2f(at("uSize"), x.w, x.h);
     gl.uniform2f(at("uArea"), x.w + x.margin * 2, x.h + x.margin * 2);
     gl.uniform4f(at("uForm"), x.radius, x.bevel, x.thick, x.pillow ?? 0);
     gl.uniform2f(at("uBase"), x.base ?? 4, x.gap);
-    gl.uniform3fv(at("uTint"), x.tint ?? GLASS_TINT);
+    gl.uniform3fv(at("uTint"), x.tint ?? absorb(r.water, 0.12));
     gl.uniform3fv(at("uLight"), LIGHT);
     const v = x.vessel;
     gl.uniform4f(at("uCav"), v?.inset ?? 0, v?.depth ?? 0, v?.level ?? 0, 0);
@@ -145,6 +157,7 @@ function create() {
     gl.uniform3fv(at("uG2"), r.g2);
     gl.uniform2f(at("uScreen"), ...r.screen);
     gl.uniform1f(at("uDark"), r.dark ? 1 : 0);
+    gl.uniform3fv(at("uWater"), r.water);
     gl.uniform1f(at("uPlain"), plain ? 1 : 0);
   };
   const size = (w: number, h: number) => {
@@ -160,7 +173,7 @@ function create() {
   };
 
   /** 集光模様。光の当たる所が 1、影が 0、集まった所は 1 より大きい */
-  const photons = (x: Piece, detail: number, step: number) => {
+  const photons = (x: Piece, r: Room, detail: number, step: number) => {
     const W = Math.round((x.w + x.margin * 2) * detail);
     const H = Math.round((x.h + x.margin * 2) * detail);
     gl.activeTexture(gl.TEXTURE0);
@@ -179,14 +192,14 @@ function create() {
     gl.disable(gl.BLEND);
     // まず、ガラスにさえぎられる所を影にする
     gl.useProgram(shadow.p);
-    shape(shadow.at, x);
+    shape(shadow.at, x, r);
     gl.uniform1f(shadow.at("uScale"), detail);
     full();
     // そこへ、ガラスを抜けてきた光を足す
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(photon.p);
-    shape(photon.at, x);
+    shape(photon.at, x, r);
     gl.uniform1f(photon.at("uGain"), 1);
     const m = grid(x.w, x.h, step);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.v);
@@ -208,13 +221,13 @@ function create() {
     lost: () => gl.isContextLost(),
     /** ガラスを1つ描く。結果は canvas の左上から scale 倍の大きさ */
     piece(x: Piece, r: Room, scale: number) {
-      photons(x, 2, 0.8);
+      photons(x, r, 2, 0.8);
       const W = Math.round((x.w + x.margin * 2) * scale);
       const H = Math.round((x.h + x.margin * 2) * scale);
       size(W, H);
       gl.viewport(0, 0, W, H);
       gl.useProgram(glass.p);
-      shape(glass.at, x);
+      shape(glass.at, x, r);
       room(glass.at, r, !x.at);
       gl.uniform2f(glass.at("uAt"), ...(x.at ?? [r.screen[0] * 0.5, r.screen[1] * 0.5]));
       gl.uniform1f(glass.at("uScale"), scale);

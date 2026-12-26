@@ -6,6 +6,7 @@ const rgb = (hex: string): Rgb => {
   const n = parseInt(hex.trim().slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
+const linear = (c: Rgb): Rgb => [c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2];
 const isDark = () => {
   const t = document.documentElement.dataset.theme;
   return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -16,6 +17,7 @@ const read = (): Room => {
     g1: rgb(css.getPropertyValue("--fk-ground-1")),
     g2: rgb(css.getPropertyValue("--fk-ground-2")),
     dark: isDark(),
+    water: linear(rgb(css.getPropertyValue("--app-glass"))),
     screen: [window.innerWidth, window.innerHeight],
   };
 };

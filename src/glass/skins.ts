@@ -4,19 +4,20 @@
 //
 // 名前 --g-{name}。押した形は --g-{name}-on（地に近づき、影が縮んで、集まる光が強くなる）。
 // 絵はいつも3倍の細かさ。CSS の切り分け（slice）は「はみ出し＋縁」×3
-import { glassRenderer, type Piece, type Rgb } from "./renderer";
+import { absorb, glassRenderer, shine, type Piece, type Rgb, type Room } from "./renderer";
 import { room, watchRoom } from "./room";
 
 const FINE = 3;
 
 type Skin = Piece & { on?: Partial<Piece> };
 
-const gem = (dark: boolean): { tint: Rgb; body: Rgb } =>
+/** 主ボタンの色ガラス。白い文字が読める濃さまで厚くする */
+const gem = ({ water, dark }: Room): { tint: Rgb; body: Rgb } =>
   dark
-    ? { tint: [3.2, 0.9, 1], body: [0.004, 0.085, 0.078] }
-    : { tint: [4.6, 1.55, 1.5], body: [0, 0.012, 0.014] };
+    ? { tint: absorb(water, 2.1), body: shine(water, 0.19) }
+    : { tint: absorb(water, 2).map((v) => v + 1.3) as Rgb, body: shine(water, 0.05) };
 
-const skins = (dark: boolean): Record<string, Skin> => ({
+const skins = (r: Room): Record<string, Skin> => ({
   // 四角いボタン・テンキー
   tile: {
     w: 76,
@@ -55,7 +56,7 @@ const skins = (dark: boolean): Record<string, Skin> => ({
     gap: 6,
     on: { gap: 0.5, thick: 8 },
   },
-  // 主ボタン：翡翠の色ガラス。丸（高さ 56）と四角
+  // 主ボタン：水と同じ色のガラス。丸（高さ 56）と四角
   gem: {
     w: 80,
     h: 56,
@@ -66,7 +67,7 @@ const skins = (dark: boolean): Record<string, Skin> => ({
     pillow: 1,
     base: 4,
     gap: 9,
-    ...gem(dark),
+    ...gem(r),
     on: { gap: 1, thick: 11 },
   },
   gemtile: {
@@ -79,8 +80,8 @@ const skins = (dark: boolean): Record<string, Skin> => ({
     pillow: 1,
     base: 5,
     gap: 6,
-    ...gem(dark),
-    on: { gap: 1, thick: 7 },
+    ...gem(r),
+    on: { gap: 1, thick: 9.5 },
   },
   // 選んでいるタブの上の、しずくのようなレンズ
   bead: { w: 76, h: 56, margin: 16, radius: 28, bevel: 24, thick: 12, pillow: 1.5, base: 1, gap: 2 },
@@ -138,7 +139,7 @@ async function bake() {
     await img.decode().catch(() => undefined);
     vars.push([`--g-${name}`, url]);
   };
-  for (const [name, { on, ...piece }] of Object.entries(skins(r.dark))) {
+  for (const [name, { on, ...piece }] of Object.entries(skins(r))) {
     await draw(name, piece);
     if (on) await draw(`${name}-on`, { ...piece, ...on });
     if (mine !== turn) {
