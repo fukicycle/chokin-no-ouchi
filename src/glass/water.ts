@@ -1,60 +1,48 @@
-// 器の水のゆれ。高さは目標へ、うねり（1〜4次）は 0 へ、ばねで戻る。止まったら計算もやめる（電池のため）。
-import type { Waves } from "./renderer";
+// 器の水の動き。高さは目標へ、傾きは水平へ、ばねで戻る。
+// 動きは先に全部計算して、CSS のアニメーションに渡す（Vessel.tsx）。画面を動かすのはブラウザの描画係なので、
+// アプリの計算が混んでいても、iPhone でもなめらかに動く。
 
 export type Water = {
+  /** 底からの高さ（px）と、その速さ */
   level: number;
   speed: number;
-  target: number;
-  waves: Waves;
-  speeds: Waves;
-  /** 水の中の光の網の進み具合。ゆれている間だけ進む */
-  phase: number;
+  /** 器の端での、水平からのずれ（px）と、その速さ。＋で左が下がる */
+  tilt: number;
+  swing: number;
 };
 
-export const stillWater = (level: number): Water => ({
-  level,
-  speed: 0,
-  target: level,
-  waves: [0, 0, 0, 0],
-  speeds: [0, 0, 0, 0],
-  phase: 0,
-});
+export const stillWater = (level: number): Water => ({ level, speed: 0, tilt: 0, swing: 0 });
 
-// うねりの速さ（1秒あたりの角度）と、おさまる早さ。細かいうねりほど速く、早く消える
-const RATE = [5.2, 8.2, 10.6, 14.2];
-const CALM = [1.15, 1.7, 2.3, 3.2];
-/** 大きくゆれても器からはみ出さない高さ */
-const LIMIT = [15, 9, 5, 3];
+/** ゆれの速さ（1秒あたりの角度）と、おさまる早さ */
+const RATE = 5.6;
+const CALM = 1.2;
+/** 大きくゆれても器からはみ出さない傾き */
+const LIMIT = 14;
+/** 計算の刻みと、アニメーションのコマの間隔（秒） */
+const STEP = 1 / 240;
+const EVERY = 8;
+export const FRAME = STEP * EVERY;
+/** これより長くは動かさない */
+const LONGEST = 6;
 
-/** 水を押す（px/秒）。左右のゆれが主で、細かいうねりを少し混ぜる */
-export const push = (w: Water, force: number) => {
-  w.speeds[0] += force;
-  w.speeds[1] += force * 0.45;
-  w.speeds[2] -= force * 0.3;
-  w.speeds[3] += force * 0.2;
-};
-
-/** 時間を dt 秒すすめる。まだ動いていれば true */
-export function step(w: Water, dt: number): boolean {
-  const n = Math.max(1, Math.ceil(dt / 0.008));
-  const h = dt / n;
-  for (let k = 0; k < n; k++) {
-    w.speed += ((w.target - w.level) * 14 - w.speed * 6.4) * h;
-    w.level += w.speed * h;
-    for (let i = 0; i < 4; i++) {
-      w.speeds[i] += (-w.waves[i] * RATE[i] ** 2 - 2 * CALM[i] * w.speeds[i]) * h;
-      w.waves[i] = Math.max(-LIMIT[i], Math.min(LIMIT[i], w.waves[i] + w.speeds[i] * h));
+/** 目標の高さで静まるまでの動き。FRAME 秒ごとの様子が並び、最後は必ず静かな水 */
+export function settle(from: Water, target: number): Water[] {
+  const w = { ...from };
+  const frames = [{ ...w }];
+  for (let i = 1; i < LONGEST / STEP; i++) {
+    w.speed += ((target - w.level) * 14 - w.speed * 6.4) * STEP;
+    w.level += w.speed * STEP;
+    w.swing += (-w.tilt * RATE ** 2 - 2 * CALM * w.swing) * STEP;
+    w.tilt += w.swing * STEP;
+    if (Math.abs(w.tilt) > LIMIT) {
+      w.tilt = Math.sign(w.tilt) * LIMIT;
+      w.swing = 0;
     }
+    if (i % EVERY) continue;
+    frames.push({ ...w });
+    const rest = Math.abs(target - w.level) + Math.abs(w.speed) * 0.2;
+    if (rest < 0.15 && Math.abs(w.tilt) + Math.abs(w.swing) / RATE < 0.15) break;
   }
-  const stir = w.waves.reduce((a, v, i) => a + Math.abs(v) + Math.abs(w.speeds[i]) / RATE[i], 0);
-  const move = Math.abs(w.target - w.level) + Math.abs(w.speed) * 0.2;
-  w.phase += dt * Math.min(1.1, (stir + move) * 0.12);
-  if (stir < 0.12 && move < 0.1) {
-    w.level = w.target;
-    w.speed = 0;
-    w.waves = [0, 0, 0, 0];
-    w.speeds = [0, 0, 0, 0];
-    return false;
-  }
-  return true;
+  frames.push(stillWater(target));
+  return frames;
 }

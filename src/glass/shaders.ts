@@ -14,8 +14,8 @@ const SHAPE = `
 uniform vec2 uSize;      // 幅・高さ
 uniform vec4 uForm;      // 角丸, 面取りの幅, 厚み, まんなかのふくらみ
 uniform vec2 uBase;      // 底板の厚み, 地からの浮き
-uniform vec4 uCav;       // 器の空洞：内側への距離（0 で空洞なし）, 奥行き, 水面の高さ(px), 満ち引きの位相
-uniform vec4 uWave;      // 水面のゆれ（1〜4次のうねり）
+uniform vec4 uCav;       // 器の空洞：内側への距離（0 で空洞なし）, 奥行き, 水面の高さ(px)
+uniform float uFull;     // 1 なら、水面を描かずに空洞ぜんぶを水で満たす（Vessel.tsx が窓を動かして見せる）
 uniform vec3 uSigma;     // 水が吸う色
 uniform vec3 uTint;      // ガラスが吸う色
 
@@ -33,10 +33,9 @@ vec3 normalAt(vec2 p){
 }
 float cavity(vec2 p){ return box(p,uSize*.5-uCav.x,max(uForm.x-uCav.x*.72,6.)); }
 float surface(float x){
-  float u=(x/(uSize.x-2.*uCav.x)+.5)*3.14159265;
   // 器の縁では、水が少しせり上がる
   float e=max(uSize.x*.5-uCav.x-abs(x),0.);
-  return uCav.z+uWave.x*cos(u)+uWave.y*cos(2.*u)+uWave.z*cos(3.*u)+uWave.w*cos(5.*u)-3.2*exp(-e/5.);
+  return uCav.z-3.2*exp(-e/5.);
 }
 `;
 
@@ -60,10 +59,10 @@ void main(){
   if(uCav.x>0.){
     float c=cavity(q);
     float s=surface(q.x);
-    float water=smoothstep(1.5,-1.5,c)*smoothstep(-1.,1.,q.y-s);
+    float water=smoothstep(1.5,-1.5,c)*max(smoothstep(-1.,1.,q.y-s),uFull);
     vTint*=mix(vec3(1.),exp(-uSigma*uCav.y*.055),water);
     // 水面の縁は小さなレンズになって、光を一本の線に集める
-    float k=(q.y-s)/7.; q.y+=k*exp(-k*k)*9.*smoothstep(0.,-8.,c);
+    float k=(q.y-s)/7.; q.y+=k*exp(-k*k)*9.*smoothstep(0.,-8.,c)*(1.-uFull);
   }
   if(dot(o,o)<.5) vIn=-1.;
   q+=o.xy/max(-o.z,.08)*uBase.y;
@@ -187,7 +186,7 @@ void main(){
       room=ROOM(p);
       bend=vec2(ROOM(p+vec2(e,0.))-ROOM(p-vec2(e,0.)),ROOM(p+vec2(0.,e))-ROOM(p-vec2(0.,e)))/(2.*e);
       s=surface(p.x); float inside=smoothstep(.6,-.6,cav);
-      water=inside*smoothstep(-.7,.7,p.y-s);
+      water=inside*max(smoothstep(-.7,.7,p.y-s),uFull);
       float half_=uSize.x*.5-uCav.x, x=clamp(p.x/half_,-1.,1.);
       float rim=s-9.*sqrt(max(1.-x*x,0.));
       back=inside*(1.-water)*smoothstep(-.7,.7,p.y-rim);
@@ -203,7 +202,7 @@ void main(){
         q+=bend*mix(1.-ior,1.333-ior,fill)*(22.+uBase.y);
         // 水の中は、奥が少し大きく見える。水面のすぐ下は上下が返る
         q-=vec2(p.x*.05,(p.y-uSize.y*.2)*.07)*water;
-        q.y+=water*13.*exp(-max(p.y-s,0.)/7.);
+        q.y+=water*13.*exp(-max(p.y-s,0.)/7.)*(1.-uFull);
       }
       vec3 c;
       if(dot(x,x)<.5){ vec3 rr=reflect(r,vec3(0.,0.,1.)); c=mix(sky(normalize(vec3(-rr.xy,abs(rr.z)))),ground(p+uAt),.55)*(uDark>.5?1.3:1.); }
@@ -219,14 +218,14 @@ void main(){
       vec3 through=exp(-uSigma*(room*.045+deep*1.15));
       vec3 body=uDark>.5?vec3(.018,.20,.185):vec3(.10,.62,.56);
       vec3 w=col*through+body*(uDark>.5?.35+.65*(1.-deep):.10)*(1.-exp(-room*.06));
-      float net=ripple(p+uAt*.3+vec2(uCav.w*3.,0.),uCav.w+2.3);
+      float net=ripple(p+uAt*.3+vec2(0.),2.3);
       w*=1.+net*(uDark>.5?.55:.20)*smoothstep(0.,26.,p.y-s)*(1.-deep*.5);
       col=mix(col,w,water);
       // 水面：奥の縁まで見える薄い楕円。空の明かりを映す
       vec3 top=mix(col*exp(-uSigma*.35),uDark>.5?vec3(.20,.62,.58):vec3(.95,1.,1.),uDark>.5?.42:.50);
       col=mix(col,top,back*.85);
       float line=exp(-pow((p.y-s)/1.1,2.)), under=exp(-pow((p.y-s-3.2)/2.2,2.));
-      float inC=smoothstep(.6,-.6,cav);
+      float inC=smoothstep(.6,-.6,cav)*(1.-uFull);
       col=mix(col,col*exp(-uSigma*.75),under*inC*.8);
       col+=line*inC*(uDark>.5?vec3(.30,.62,.60):vec3(.55));
     }
