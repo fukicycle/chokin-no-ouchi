@@ -113,8 +113,7 @@ export function ControlRow({
 
 /**
  * 2〜4個から1つ選ぶ。選んだものに藍の下線が付く。
- * icon を渡すとアイコンだけで並べる（名前は読み上げとツールチップに入る）。
- * アイコンで意味が伝わるものだけに使い、選んだものの名前は行の説明に出す。
+ * icon を渡すと、絵の下に名前を小さく添える（絵だけだと、何を選ぶのか押すまで分からない）。
  */
 export function Choice<T extends string>({
   label,
@@ -136,12 +135,11 @@ export function Choice<T extends string>({
             key={o.value}
             role="radio"
             aria-checked={checked}
-            aria-label={o.icon ? o.label : undefined}
-            title={o.icon ? o.label : undefined}
             className={o.icon ? "choice-icon" : undefined}
             onClick={() => onChange(o.value)}
           >
-            {o.icon ? <Icon name={o.icon} glass={checked} /> : o.label}
+            {o.icon && <Icon name={o.icon} glass={checked} />}
+            {o.label}
           </button>
         );
       })}

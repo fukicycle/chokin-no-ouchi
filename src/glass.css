@@ -531,14 +531,14 @@
   --skin: var(--g-tube);
   height: 16px;
 }
-:root[data-glass] .month-track::before {
-  z-index: 1;
-}
 :root[data-glass] .month-fill {
   inset: 2px auto 2px 2px;
   min-width: 10px;
   max-width: calc(100% - 4px);
-  background: linear-gradient(90deg, var(--app-water), var(--app-water-deep));
+  /* 水は管の絵より手前（昼は、管に集まる光が水の下半分を白く隠すため）。上に映った光を細く足す */
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(90deg, var(--app-water), var(--app-water-deep));
 }
 :root[data-glass] .month-fill--open {
   background: color-mix(in srgb, var(--app-water) 45%, transparent);

@@ -8,12 +8,6 @@
   - ガラスは浮いている層だけ（タブバー・シート・ダイアログ）
 */
 
-.fk-icon > svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 body {
   font-family: var(--app-font-body);
   font-size: 15px;
@@ -625,11 +619,18 @@ body {
     inset 3px 3px 7px var(--fk-shade),
     inset -3px -3px 7px var(--fk-light);
 }
+/* 絵の下に名前。並びはタブバーと同じ */
 .choice button.choice-icon {
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: var(--fk-space-1);
+  width: 52px;
+  height: 56px;
   padding: 0;
-  width: 44px;
+  border-radius: var(--fk-radius-button);
+  font-size: 11px;
+  line-height: 14px;
 }
 
 /* スイッチは design の .fk-switch */

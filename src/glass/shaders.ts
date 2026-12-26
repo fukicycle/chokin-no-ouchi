@@ -168,7 +168,7 @@ vec3 sky(vec3 r){
 float ripple(vec2 p,float t){ // 水の中にゆらぐ光の網
   vec2 q=p/46., i=q; float c=1.;
   for(int n=0;n<4;n++){ float k=t*(1.-(3.5/float(n+1))); i=q+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x)); c+=1./length(vec2(q.x/(sin(i.x+k)/.35),q.y/(cos(i.y+k)/.35))); }
-  c/=4.; c=1.17-pow(c,1.4); return pow(abs(c),8.);
+  c/=4.; c=1.17-pow(c,1.4); return min(pow(abs(c),8.),1.); // 計算が跳ね上がる所があり、止めないと白い点が出る
 }
 void main(){
   vec2 p=(vec2(gl_FragCoord.x,uArea.y*uScale-gl_FragCoord.y)/uScale)-uArea*.5;

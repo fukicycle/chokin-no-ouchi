@@ -42,6 +42,14 @@
   --app-etch-lit: rgba(255, 255, 255, 0.8);
   --app-scrim: rgba(10, 44, 58, 0.3);
 
+  /* ガラスのアイコン（src/ui/icon.css）。pool はガラスそのものの色、edge は縁と彫った線、lit は映った窓の光 */
+  --app-icon-pool: #6fcbe8;
+  --app-icon-edge: #17708f;
+  --app-icon-clear-pool: #b4c6cf;
+  --app-icon-clear-edge: #4d646e;
+  --app-icon-lit: #ffffff;
+  --app-error-glass: #ff6a58;
+
   --app-font-body: "Zen Kaku Gothic New", system-ui, sans-serif;
   --app-font-display: "Zen Old Mincho", serif;
   --app-font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -68,6 +76,12 @@
   --app-etch: rgba(0, 0, 0, 0.4);
   --app-etch-lit: rgba(255, 255, 255, 0.1);
   --app-scrim: rgba(0, 7, 11, 0.55);
+
+  --app-icon-pool: #3aa3c6;
+  --app-icon-edge: #a5e6f8;
+  --app-icon-clear-pool: #7d929b;
+  --app-icon-clear-edge: #c3d2d8;
+  --app-icon-lit: #e6faffbf;
 }
 
 /* テーマが「自動」のときは端末の設定に合わせる（上の夜の値と同じ） */
@@ -93,6 +107,12 @@
     --app-etch: rgba(0, 0, 0, 0.4);
     --app-etch-lit: rgba(255, 255, 255, 0.1);
     --app-scrim: rgba(0, 7, 11, 0.55);
+
+    --app-icon-pool: #3aa3c6;
+    --app-icon-edge: #a5e6f8;
+    --app-icon-clear-pool: #7d929b;
+    --app-icon-clear-edge: #c3d2d8;
+    --app-icon-lit: #e6faffbf;
   }
 }
 

@@ -1,83 +1,61 @@
-// design のアイコンを表示する。色は CSS の color で変わる。
-// 通常は線版、選択中・有効なときは glass を付ける。
-const line = import.meta.glob<string>("/node_modules/@fukicycle/design/icons/line/*.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-const glass = import.meta.glob<string>("/node_modules/@fukicycle/design/icons/glass/*.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+// アイコン。どれも透明なガラスでできている（形と光は、デザインテンプレート「fukicycle ガラス」と同じ）。
+// 光の通り方は先に計算して、3枚の濃淡に焼いてある：ガラスの色（pool）・縁（edge）・映った光（lit）。
+// 3枚とも、下の ORDER の順に横へ並べた1枚の絵で、色は CSS の --icon-* で塗る（src/ui/icon.css）。
+// ふだんは無色、選択中・有効なときは glass を付けて水色にする。
+import type { CSSProperties } from "react";
+import "./icon.css";
 
-export type IconName =
-  | "home"
-  | "back"
-  | "forward"
-  | "close"
-  | "menu"
-  | "more"
-  | "search"
-  | "settings"
-  | "add"
-  | "edit"
-  | "delete"
-  | "share"
-  | "download"
-  | "copy"
-  | "filter"
-  | "sort"
-  | "update"
-  | "undo"
-  | "check"
-  | "info"
-  | "warning"
-  | "error"
-  | "notify"
-  | "camera"
-  | "image"
-  | "mic"
-  | "play"
-  | "pause"
-  | "calendar"
-  | "clock"
-  | "timer"
-  | "chart"
-  | "list"
-  | "user"
-  | "chat"
-  | "heart"
-  | "bookmark"
-  | "bike"
-  | "route"
-  | "pin"
-  | "wallet"
-  | "bread"
-  | "thermo"
-  | "cloud"
-  | "lock"
-  | "external"
-  | "sun"
-  | "moon"
-  | "theme-auto"
-  | "seigaiha"
-  | "sakura"
-  | "noren"
-  | "enso";
+/** 絵の中の並び順。増やすときは、絵を焼き直して最後に足す */
+const ORDER = [
+  "home",
+  "calendar",
+  "chart",
+  "settings",
+  "back",
+  "forward",
+  "notify",
+  "close",
+  "copy",
+  "add",
+  "edit",
+  "delete",
+  "camera",
+  "image",
+  "external",
+  "check",
+  "error",
+  "theme-auto",
+  "sun",
+  "moon",
+  "sakura",
+  "backspace",
+] as const;
 
-const pick = (set: Record<string, string>, name: IconName) =>
-  set[`/node_modules/@fukicycle/design/icons/${set === glass ? "glass" : "line"}/${name}.svg`] ?? "";
+export type IconName = (typeof ORDER)[number];
 
 type Props = {
   name: IconName;
   glass?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md";
   className?: string;
 };
 
-export function Icon({ name, glass: isGlass = false, size = "md", className }: Props) {
-  const svg = pick(isGlass ? glass : line, name);
-  const cls = ["fk-icon", size !== "md" ? `fk-icon--${size}` : "", className ?? ""].filter(Boolean).join(" ");
-  return <span className={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+export function Icon({ name, glass = false, size = "md", className }: Props) {
+  const cls = [
+    "fk-icon",
+    "icon",
+    glass ? "icon--tint" : "",
+    size === "sm" ? "fk-icon--sm" : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const at = { "--at": ORDER.indexOf(name) / (ORDER.length - 1) } as CSSProperties;
+  return (
+    <span className={cls} style={at} aria-hidden="true">
+      <i className="icon-pool" />
+      <i className="icon-edge" />
+      <i className="icon-lit" />
+    </span>
+  );
 }

@@ -32,6 +32,10 @@
     - **iPhone の Safari で確かめておくこと**：影と光は部品の外へはみ出すので、スクロールする所は `overflow-x: hidden` にする（`glass.css`）。絵を敷く縁の色は `transparent` にせず `--unseen` を使う（Safari は、ぼかしの上に重なる「縁の絵だけの部品」を描かない）
     - WebGL が使えない端末では `html[data-glass]` が付かず、design の凹凸の見た目のまま使える（器は `.vessel-plain`）。`glass.css` の部品の見た目は必ず `:root[data-glass]` の下に書く
     - ガラスと水の色は `--app-glass` の1色から計算する（吸収と内側の光。`renderer.ts`・`skins.ts`。昼夜共通）。CSS で塗る水は `--app-water`、彫った線と目盛りは `--app-etch`。文字はいつもガラスの絵より手前に置く
+  - **アイコン**（`src/ui/Icon.tsx`・`icon.css`）：design の線のアイコンではなく、ガラスのアイコンを使う（ユーザーの希望。形と光はデザインテンプレート「fukicycle ガラス」と同じ）。ふだんは無色、選択中・有効なときは水色（`glass`）、主ボタンの上は白、エラーと削除は赤。色は `theme.css` の `--app-icon-*`
+    - 絵は光の濃淡3枚（`src/ui/icons/pool・edge・lit.webp`）に、使う分だけ横に並べて焼いてある。CSS の mask で色を塗る。SVG を行ごとに置くと重いので、この形にしている
+    - 足すときは、`fukicycle/glass-design` の `scripts/icons/`（形と光の計算）で同じように焼き、3枚の最後と `ORDER` に足し、`icon.css` の `2200%`（個数×100%）を直す。似たアイコンで代用しない
+    - テーマの選択（設定 ＞ 表示）は、絵の下に「自動・昼・夜」を添える（絵だけでは分かりづらかった）
   - **金額の書き方**：`Amount` と記録のシートの金額は、¥ を数字より小さく添える（`.yen`）。文の中の金額は `formatYen` のまま
   - **記録のシート**（`src/entry/`）：金額は自前のテンキー（端末のキーボードを出さない）。書き込みを待たずに閉じ、トーストに［元に戻す］
   - 固定費は `fixedCosts` のひな形から毎月自動で支出に記録する（`src/data/hooks.ts` の `useFixedCostSync`、計算は `src/lib/fixedCosts.ts`）。キーは `fixed_{id}_{YYYY-MM}`（v2 と同じ。家族の複数端末や v2 と同時に動いても二重に記録しない）。その月の分は月初に先の日付で記録されるので、「今日の分」には数えない
@@ -39,7 +43,6 @@
   - 入力忘れのお知らせは GitHub Actions（`daily-reminder.yml`）が毎晩 `scripts/send-reminders.cjs` を動かして Web Push で送る。受け取りは `public/push-sw.js`
   - iPhone のホーム画面から開いたときの見え方を決める `index.html` の meta の形は変えない（DESIGN.md 8「注意」）。`theme-color` の値だけは、地の1色目ではなく「画面の上端の色」（`src/theme.css` の `--app-top`。グラデーションの上端の真ん中あたり）にしてある。`.shell::before` も同じ色から地へ溶かす。色を変えたら `index.html`・`vite.config.ts`・`--app-top` をそろえる
   - design は v0.5.0（トップバーは地に置く・設定はタブバーの右端・余白は 4px ごと）。スイッチは `.fk-switch`（その場で効く設定だけ。保存してから効く選択は `Choice`）。色は `src/theme.css`、枠は `src/app/app.css`（雛形と同じ）、アプリの画面の並びは `src/screens.css`、ガラスの見た目は `src/glass.css`（最後に読み込んで上書きする）
-  - テンキーの「1文字消す」の印は design にまだ無いので `src/entry/Keypad.tsx` に描いてある。design に足したら差し替える
 
 ## 共通の決め事（変えない）
 
@@ -49,7 +52,7 @@
 - 新しい版は自動で切り替えない。バナーやポップアップも出さない。新しい版のお知らせは通知一覧に届け、通知か「設定 ＞ このアプリについて」でユーザーが［更新する］を押したときだけ切り替える
 - アプリの一番外側はスクロールさせない。スクロールは中身の領域（`.shell-main`、`.fk-scroll`）だけ
 - 色・文字・余白は `--fk-*` の CSS 変数だけを使う。design の値はこのリポジトリで書き換えない。雰囲気を変えるときは `src/theme.css` で上書きする
-- アイコンは design のものを使う。足りないときは流用せず、design リポジトリに足すことを提案する
+- アイコンは `src/ui/Icon.tsx` のガラスのアイコンを使う。足りないときは流用せず、同じ描き方で足す
 - 公開はタグ（`v1.2.0`）を push したときだけ。`master` へのマージは CI だけ。タグ・`package.json` の `version`・`RELEASE_NOTES.md` の版は必ずそろえる（そろっていないと公開されない）。タグは、ユーザーに頼まれたときだけ打つ
 - 変更を公開するときは `RELEASE_NOTES.md` に版を足し、`package.json` の `version` とそろえる。使う人の言葉で「何ができるようになったか・何が直ったか」を書き、内部の変更は書かない（通知・設定・`version.json` にそのまま出る）
 
