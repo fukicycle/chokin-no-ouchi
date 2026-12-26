@@ -1,9 +1,10 @@
 /*
   貯金のおうちの色。design は色を持たないので、ここで色を渡す（DESIGN.md 2）。
 
-  - 地は「ほぼ白」から「水浅葱（みずあさぎ）」へ。ガラスは水色の上がいちばんきれいに見える（夜は墨から深い青緑）
-  - 差し色は「翡翠」、グラデーションの終わりは「縹（はなだ）」。緑から青へ、近い色相でつなぐ
-  - 色の意味：差し色（翡翠→縹）は「限度に対して余らせた額」だけに使う（今月ののこり・あゆみの棒）と、主ボタン。
+  - 地は「ほぼ白」から「水浅葱（みずあさぎ）」へ。ガラスは水色の上がいちばんきれいに見える（夜は墨から深い藍）
+  - 差し色は「濃い水色」、グラデーションの終わりは「縹（はなだ）」。水色から青へ、近い色相でつなぐ
+  - 翡翠から水色に変えた（v3.5.0）。翡翠はガラスの縁の青白い光と色が離れて見え、空色は主ボタンが紫に寄る
+  - 色の意味：差し色（水色→縹）は「限度に対して余らせた額」だけに使う（今月ののこり・あゆみの棒）と、主ボタン。
     使ったお金は文字の色（墨）で、限度をこえた分だけ --app-error で示す
   渡した色は `npx fk-contrast` で昼・夜とも確かめてある（文字・差し色とも 4.5:1 以上）。
 
@@ -12,32 +13,34 @@
 */
 
 :root {
-  --fk-ground-1: #f8fbfa;
-  --fk-ground-2: #d3ebec;
-  --fk-ink: #16282b;
-  --fk-accent: #17695d;
+  --fk-ground-1: #f8fbfc;
+  --fk-ground-2: #cfe9f1;
+  --fk-ink: #142830;
+  --fk-accent: #0f6380;
   --fk-on-accent: #ffffff;
-  --fk-accent-2: #1f6390;
+  --fk-accent-2: #24599a;
 
   /* 画面の上端の色。地のグラデーション（150度）は上端でも左から右へ少し色が進むので、
      その真ん中あたりの色にして、ステータスバーの帯と地の境目を目立たなくする。
      index.html の theme-color・vite.config.ts の色と同じ値にそろえる */
-  --app-top: #f4f9f9;
+  --app-top: #f3f9fb;
   /* 補足の文字（地の両端に 4.5:1 以上） */
-  --app-ink-muted: #3f5457;
+  --app-ink-muted: #3d535d;
   /* 限度をこえた分・取り消せない操作・エラー。差し色とは別の色にし、文言とアイコンでも伝える */
   --app-error: #b3261e;
   --app-on-error: #ffffff;
 
   /* ガラス（src/glass.css）。水は残っているお金。彫った線は、影と、その下の光 */
-  --app-water: #7fd6cb;
-  --app-water-deep: #3fa9a6;
+  /* 水とガラスの色はこの1色から計算する（昼夜共通） */
+  --app-glass: #6bcbe6;
+  --app-water: #7bd3ea;
+  --app-water-deep: #2a9fc4;
   --app-surface: rgba(240, 255, 255, 0.55);
   --app-surface-line: rgba(255, 255, 255, 0.95);
-  --app-surface-under: rgba(20, 130, 130, 0.35);
-  --app-etch: rgba(20, 70, 76, 0.16);
+  --app-surface-under: rgba(16, 112, 146, 0.35);
+  --app-etch: rgba(16, 66, 84, 0.16);
   --app-etch-lit: rgba(255, 255, 255, 0.8);
-  --app-scrim: rgba(12, 48, 54, 0.3);
+  --app-scrim: rgba(10, 44, 58, 0.3);
 
   --app-font-body: "Zen Kaku Gothic New", system-ui, sans-serif;
   --app-font-display: "Zen Old Mincho", serif;
@@ -45,51 +48,51 @@
 }
 
 :root[data-theme="dark"] {
-  --fk-ground-1: #101516;
-  --fk-ground-2: #10282c;
-  --fk-ink: #e4efed;
-  --fk-accent: #7fd3bf;
-  --fk-on-accent: #05241e;
-  --fk-accent-2: #8fc6ea;
+  --fk-ground-1: #0f1417;
+  --fk-ground-2: #0e2831;
+  --fk-ink: #e3eff3;
+  --fk-accent: #82d3ec;
+  --fk-on-accent: #04222d;
+  --fk-accent-2: #9dc3f5;
 
-  --app-top: #101718;
-  --app-ink-muted: #a3b6b5;
+  --app-top: #0f171a;
+  --app-ink-muted: #a1b5bd;
   --app-error: #ff9a8b;
   --app-on-error: #3a0905;
 
-  --app-water: #2f8f87;
-  --app-water-deep: #63d2c4;
-  --app-surface: rgba(110, 205, 195, 0.38);
-  --app-surface-line: rgba(150, 235, 225, 0.85);
-  --app-surface-under: rgba(0, 40, 40, 0.4);
+  --app-water: #1f7391;
+  --app-water-deep: #66cdec;
+  --app-surface: rgba(110, 195, 220, 0.38);
+  --app-surface-line: rgba(155, 226, 245, 0.85);
+  --app-surface-under: rgba(0, 34, 46, 0.4);
   --app-etch: rgba(0, 0, 0, 0.4);
   --app-etch-lit: rgba(255, 255, 255, 0.1);
-  --app-scrim: rgba(0, 8, 10, 0.55);
+  --app-scrim: rgba(0, 7, 11, 0.55);
 }
 
 /* テーマが「自動」のときは端末の設定に合わせる（上の夜の値と同じ） */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --fk-ground-1: #101516;
-    --fk-ground-2: #10282c;
-    --fk-ink: #e4efed;
-    --fk-accent: #7fd3bf;
-    --fk-on-accent: #05241e;
-    --fk-accent-2: #8fc6ea;
+    --fk-ground-1: #0f1417;
+    --fk-ground-2: #0e2831;
+    --fk-ink: #e3eff3;
+    --fk-accent: #82d3ec;
+    --fk-on-accent: #04222d;
+    --fk-accent-2: #9dc3f5;
 
-    --app-top: #101718;
-    --app-ink-muted: #a3b6b5;
+    --app-top: #0f171a;
+    --app-ink-muted: #a1b5bd;
     --app-error: #ff9a8b;
     --app-on-error: #3a0905;
 
-    --app-water: #2f8f87;
-    --app-water-deep: #63d2c4;
-    --app-surface: rgba(110, 205, 195, 0.38);
-    --app-surface-line: rgba(150, 235, 225, 0.85);
-    --app-surface-under: rgba(0, 40, 40, 0.4);
+    --app-water: #1f7391;
+    --app-water-deep: #66cdec;
+    --app-surface: rgba(110, 195, 220, 0.38);
+    --app-surface-line: rgba(155, 226, 245, 0.85);
+    --app-surface-under: rgba(0, 34, 46, 0.4);
     --app-etch: rgba(0, 0, 0, 0.4);
     --app-etch-lit: rgba(255, 255, 255, 0.1);
-    --app-scrim: rgba(0, 8, 10, 0.55);
+    --app-scrim: rgba(0, 7, 11, 0.55);
   }
 }
 

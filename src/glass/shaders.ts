@@ -83,7 +83,7 @@ void main(){
 
 /** 地の景色。部品のガラスからも、画面の地からも、同じものが見える */
 const GROUND = `
-uniform vec3 uG1,uG2; uniform vec2 uScreen; uniform float uDark, uPlain;
+uniform vec3 uG1,uG2; uniform vec2 uScreen; uniform float uDark, uPlain; uniform vec3 uWater;
 float rnd(float n){ return fract(sin(n*127.1)*43758.5453); }
 vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 vec3 enc(vec3 c){ return pow(max(c,0.),vec3(1./2.2)); }
@@ -112,7 +112,7 @@ vec3 ground(vec2 p){
     for(float i=0.;i<15.;i++){
       vec2 c0=vec2(rnd(i+5.),.16+.84*rnd(i+31.))*uScreen; float r=uScreen.x*(.035+.075*rnd(i+17.));
       float d=length(p-c0)/r, k=rnd(i+61.);
-      vec3 h=k<.45?vec3(.16,.62,.55):k<.75?vec3(.22,.42,.78):vec3(.95,.62,.30);
+      vec3 h=k<.45?enc(uWater*.42):k<.75?vec3(.22,.42,.78):vec3(.95,.62,.30);
       float disc=smoothstep(1.06,.94,d)*(.62+.38*smoothstep(.55,1.,d));
       c+=h*disc*(.055+.075*rnd(i+71.));
     }
@@ -216,18 +216,18 @@ void main(){
     if(uCav.x>0.){
       float deep=clamp((p.y-s)/uSize.y,0.,1.);
       vec3 through=exp(-uSigma*(room*.045+deep*1.15));
-      vec3 body=uDark>.5?vec3(.018,.20,.185):vec3(.10,.62,.56);
+      vec3 body=uDark>.5?uWater*uWater*.45:uWater*.9;
       vec3 w=col*through+body*(uDark>.5?.35+.65*(1.-deep):.10)*(1.-exp(-room*.06));
       float net=ripple(p+uAt*.3+vec2(0.),2.3);
       w*=1.+net*(uDark>.5?.55:.20)*smoothstep(0.,26.,p.y-s)*(1.-deep*.5);
       col=mix(col,w,water);
       // 水面：奥の縁まで見える薄い楕円。空の明かりを映す
-      vec3 top=mix(col*exp(-uSigma*.35),uDark>.5?vec3(.20,.62,.58):vec3(.95,1.,1.),uDark>.5?.42:.50);
+      vec3 top=mix(col*exp(-uSigma*.35),uDark>.5?uWater*.9:vec3(.95,1.,1.),uDark>.5?.42:.50);
       col=mix(col,top,back*.85);
       float line=exp(-pow((p.y-s)/1.1,2.)), under=exp(-pow((p.y-s-3.2)/2.2,2.));
       float inC=smoothstep(.6,-.6,cav)*(1.-uFull);
       col=mix(col,col*exp(-uSigma*.75),under*inC*.8);
-      col+=line*inC*(uDark>.5?vec3(.30,.62,.60):vec3(.55));
+      col+=line*inC*(uDark>.5?uWater*.75+.1:vec3(.55));
     }
     // 表面の映り込み
     vec3 v=vec3(0.,0.,1.);
