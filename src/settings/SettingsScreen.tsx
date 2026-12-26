@@ -27,11 +27,11 @@ function AppSettingRow({ s }: { s: AppSetting }) {
   );
 }
 
-// アイコンだけで並べる（自動＝半分の円、昼＝日、夜＝月）。選んだものの名前は行の説明に出す
+// 絵と名前を縦に組んで並べる（自動＝太陽と月、昼＝太陽、夜＝月）。選んだものがどうなるかは、行の説明に出す
 const themeOptions: { value: ThemeMode; label: string; icon: IconName; note: string }[] = [
-  { value: "auto", label: "自動", icon: "theme-auto", note: "自動（端末の設定に合わせる）" },
-  { value: "light", label: "昼", icon: "sun", note: "昼（明るい表示）" },
-  { value: "dark", label: "夜", icon: "moon", note: "夜（暗い表示）" },
+  { value: "auto", label: "自動", icon: "theme-auto", note: "端末に合わせます" },
+  { value: "light", label: "昼", icon: "sun", note: "いつも明るい表示" },
+  { value: "dark", label: "夜", icon: "moon", note: "いつも暗い表示" },
 ];
 
 const clock = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit" });

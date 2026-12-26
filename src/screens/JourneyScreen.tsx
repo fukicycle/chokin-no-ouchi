@@ -155,7 +155,7 @@ function MonthRow({
             {formatMonth(item.month, today)}
             {!closed && <span className="tag">途中</span>}
           </span>
-          {reached && <Icon name="sakura" size="sm" className="month-reached" />}
+          {reached && <Icon name="sakura" glass size="sm" className="month-reached" />}
           <span className={amount < 0 ? "month-amount is-eaten" : "month-amount"}>
             {formatSignedYen(amount)}
           </span>

@@ -1,0 +1,51 @@
+/*
+  ガラスのアイコン（Icon.tsx）。3枚の濃淡を重ね、それぞれを1色で塗る。
+  絵は CSS に埋め込む（別に読み込むと、画面が出てからアイコンが遅れて現れる）。
+*/
+.icon {
+  position: relative;
+  /* 変数にまとめる（mask-image に直接書くと、ビルドで -webkit- 用にもう1枚ずつ増える） */
+  --pool-art: url("./icons/pool.webp?inline");
+  --edge-art: url("./icons/edge.webp?inline");
+  --lit-art: url("./icons/lit.webp?inline");
+  --icon-pool: var(--app-icon-clear-pool);
+  --icon-edge: var(--app-icon-clear-edge);
+  --icon-lit: var(--app-icon-lit);
+}
+.icon > i {
+  position: absolute;
+  inset: 0;
+  /* 22個を横に並べた絵から、--at（0〜1）の位置の1つを見せる */
+  mask-size: 2200% 100%;
+  mask-position: calc(var(--at) * 100%) 0;
+  mask-repeat: no-repeat;
+}
+.icon > .icon-pool {
+  background: var(--icon-pool);
+  mask-image: var(--pool-art);
+}
+.icon > .icon-edge {
+  background: var(--icon-edge);
+  mask-image: var(--edge-art);
+}
+.icon > .icon-lit {
+  background: var(--icon-lit);
+  mask-image: var(--lit-art);
+}
+
+/* 選んでいる・効いている：水色のガラス */
+.icon--tint {
+  --icon-pool: var(--app-icon-pool);
+  --icon-edge: var(--app-icon-edge);
+}
+/* 色ガラスのボタンの上：白いガラス。ガラスの絵が無いときも、差し色の上なので文字と同じ色にする */
+:is(.fab, .fk-button--primary) .icon {
+  --icon-pool: color-mix(in srgb, currentColor 50%, transparent);
+  --icon-edge: currentColor;
+  --icon-lit: currentColor;
+}
+/* エラーと、取り消せない操作：赤いガラス */
+:is(.status-error, .entry-delete) .icon {
+  --icon-pool: var(--app-error-glass);
+  --icon-edge: currentColor;
+}

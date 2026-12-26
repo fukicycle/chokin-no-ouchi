@@ -1,4 +1,5 @@
 // 金額を打つテンキー。端末のキーボードを使わないので、画面がせり上がらず、キーの位置もいつも同じ。
+import { Icon } from "../ui/Icon";
 
 export type Key = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "00" | "back";
 
@@ -28,30 +29,9 @@ export function Keypad({ onPress }: { onPress: (key: Key) => void }) {
           }}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPress(k)}
         >
-          {k === "back" ? <BackspaceIcon /> : k}
+          {k === "back" ? <Icon name="backspace" /> : k}
         </button>
       ))}
     </div>
-  );
-}
-
-// 「1文字消す」の印。design のアイコンにまだ無いので、同じ格子（24×24）・線幅（1.6）でここに描いてある。
-// 「戻る」の矢印を流用すると意味が変わってしまう。design リポジトリに足したら差し替える。
-function BackspaceIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7Z" />
-      <path d="m12 9.5 5 5m0-5-5 5" />
-    </svg>
   );
 }
