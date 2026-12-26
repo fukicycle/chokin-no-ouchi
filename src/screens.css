@@ -2,15 +2,13 @@
   貯金のおうちの画面の見た目。色・余白は --fk-* と theme.css の --app-* だけを使う。
 
   見た目の約束
-  - 本文は地に直接置く。ガラスの札は、画面でいちばん見てほしいまとまりに一枚だけ（.summary）
-  - 差し色のグラデーションは「限度に対して余らせた額」だけ（今月ののこり・あゆみの棒）と主ボタン
+  - ガラスの器・板・ボタンの見た目は src/glass.css（この後に読み込み、凹凸の見た目を上書きする）
+  - 翡翠の水と差し色は「限度に対して余らせた額」だけ（器・あゆみの管）と主ボタン
   - 沈める＝受け皿・選んでいるもの、浮かせる＝押せるもの
   - 数字が入る所は、届く前から同じ大きさを取っておく（届いたときにまわりが動かない）
 */
 
-.summary-amount,
 .today-amount,
-.flow-legend dd,
 .block-value,
 .expense-amount,
 .day-total,
@@ -100,7 +98,7 @@
   flex: 1;
   min-height: 0;
 }
-/* タブの画面にはまとめの札（ガラス）があるので、opacity では切り替えない（DESIGN.md 6：ガラスの祖先の
+/* タブの画面にはガラスの器や板があるので、opacity では切り替えない（DESIGN.md 6：ガラスの祖先の
    opacity を動かすと、ぼかしが外れてちらつく）。タブを替えたときの返事は、タブバーの沈みがすべること */
 .pane {
   position: absolute;
@@ -110,7 +108,7 @@
 .pane.is-active {
   visibility: visible;
 }
-/* 設定の画面は開くたびに描く（中にガラスが無いので、ふわっと出してよい） */
+/* 設定の画面は開くたびに描く（中の板は絵を貼ったガラスで、後ろをぼかしていないので、ふわっと出してよい） */
 .pane--page {
   animation: pane-in 0.26s var(--app-ease);
 }
@@ -121,13 +119,7 @@
   }
 }
 
-/* ---- まとめの札（一画面に一枚だけのガラス） ---- */
-.summary {
-  margin-top: var(--fk-space-2);
-}
-.summary > .fk-glass-in {
-  padding: var(--fk-space-6) var(--fk-space-6) var(--fk-space-6);
-}
+/* ---- 板の見出しと文 ---- */
 .summary-label {
   margin: 0;
   font-size: 13px;
@@ -135,106 +127,14 @@
   font-weight: 700;
   color: var(--app-ink-muted);
 }
-.summary-amount {
-  margin: var(--fk-space-1) 0 0;
-  font-family: var(--app-font-display);
-  font-size: 46px;
-  line-height: 56px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-.summary-amount > span {
-  display: inline-block;
-}
-.summary-state {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--fk-space-1);
-  /* 2行ぶん取っておく（文の長さで下の帯が動かないように） */
-  min-height: 40px;
-  margin: var(--fk-space-1) 0 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--app-ink-muted);
-  word-break: auto-phrase;
-}
-.summary-state.is-eaten {
-  color: var(--app-error);
-  font-weight: 700;
-}
-.summary-state .fk-icon {
-  flex: none;
-}
-.summary .lead {
+.plate .lead {
   margin-bottom: var(--fk-space-6);
 }
-.summary .fk-button {
+.plate .fk-button {
   justify-content: center;
   gap: var(--fk-space-1);
 }
 
-.summary-special {
-  /* 札の下の余白に収める（無い月も札の高さは同じ） */
-  margin: var(--fk-space-2) 0 calc(var(--fk-space-3) * -1);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--app-ink-muted);
-}
-
-/* 利用限度に対する帯。「つかった／のこり」の2区分で、限度をこえた分は赤く伸びる */
-.flow {
-  position: relative;
-  height: 24px;
-  margin-top: var(--fk-space-4);
-  border-radius: var(--fk-radius-pill);
-  background: var(--fk-dent);
-  box-shadow:
-    inset 3px 3px 7px var(--fk-shade),
-    inset -3px -3px 7px var(--fk-light);
-  overflow: hidden;
-}
-.flow > span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transition:
-    width 0.5s var(--app-ease),
-    left 0.5s var(--app-ease);
-}
-.flow-spent {
-  left: 0;
-  border-radius: 0 var(--fk-radius-pill) var(--fk-radius-pill) 0;
-  background: var(--app-spent);
-}
-.flow-over {
-  background: var(--app-error);
-}
-.flow-legend {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--fk-space-3);
-  margin: var(--fk-space-3) 0 0;
-}
-.flow-legend dt {
-  display: flex;
-  align-items: center;
-  gap: var(--fk-space-2);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--app-ink-muted);
-}
-.flow-legend dd {
-  margin: 0;
-  font-size: 15px;
-  line-height: 24px;
-  font-weight: 700;
-}
-.flow-legend > div:last-child {
-  text-align: right;
-}
-.flow-legend > div:last-child dt {
-  justify-content: flex-end;
-}
 .swatch {
   width: 10px;
   height: 10px;
@@ -242,12 +142,6 @@
 }
 .swatch--spent {
   background: var(--app-spent);
-}
-.swatch--left {
-  background: var(--fk-dent);
-  box-shadow:
-    inset 1px 1px 2px var(--fk-shade),
-    inset -1px -1px 2px var(--fk-light);
 }
 .swatch--special {
   box-shadow: inset 0 0 0 2px var(--app-spent);
@@ -1551,7 +1445,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pane,
   .pane--page,
-  .flow > span,
   .month-fill,
   .trend-normal,
   .trend-special,

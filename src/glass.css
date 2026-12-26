@@ -1,0 +1,557 @@
+/*
+  ガラスの見た目。絵は src/glass/ が光の計算で描き、--g-{名前}（ふだん）と --g-{名前}-on（押した形）で渡す。
+  どれも「はみ出し＋縁」を切り分けて、まんなかだけを伸ばす（border-image）。
+
+  - 限度は器（.vessel）、残っているお金は水。押せるものと板は、同じ部屋の同じ光の下に置いたガラス
+  - 使えない端末（html に data-glass が付かない）では、design の凹凸のまま動く
+  - 値を変えるときは、src/glass/skins.ts の margin と、ここの切り分けをそろえる
+*/
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+#root {
+  transition: opacity 0.35s;
+}
+:root[data-glass-wait] #root {
+  opacity: 0;
+}
+.shell {
+  isolation: isolate;
+}
+/* 上端の帯の色は、景色の上に重ねて溶かす */
+.shell::before {
+  z-index: -1;
+}
+
+/* ---- 絵を敷く。::before がふだん、::after が押した形（先に両方読んでおき、濃さだけで替える） ---- */
+:root[data-glass]
+  :where(
+    .key,
+    .chip,
+    .entry-date,
+    .fab,
+    .fk-button,
+    .fk-icon-button:not(.fk-icon-button--flat),
+    .plate,
+    .list,
+    .cats,
+    .expenses,
+    .memos,
+    .months,
+    .cal-day:not(.cal-day--out),
+    .month-track,
+    .day-memo
+  ) {
+  --out: 24px;
+  --cut: 46px;
+  --skin: none;
+  --skin-on: none;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+}
+:root[data-glass]
+  :is(
+    .key,
+    .chip,
+    .entry-date,
+    .fab,
+    .fk-button,
+    .fk-icon-button:not(.fk-icon-button--flat),
+    .plate,
+    .list,
+    .cats,
+    .expenses,
+    .memos,
+    .months,
+    .month-track,
+    .day-memo
+  )::before,
+:root[data-glass]
+  :is(.key, .chip, .entry-date, .fab, .fk-button, .fk-icon-button:not(.fk-icon-button--flat))::after,
+:root[data-glass] .cal-day:not(.cal-day--out)::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--out) * -1);
+  z-index: -1;
+  border: var(--cut) solid transparent;
+  border-image: var(--skin) var(--slice) fill stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.14s;
+}
+:root[data-glass]
+  :is(.key, .chip, .entry-date, .fab, .fk-button, .fk-icon-button:not(.fk-icon-button--flat))::after {
+  border-image-source: var(--skin-on);
+  opacity: 0;
+}
+:root[data-glass]
+  :is(.key, .chip, .entry-date, .fab, .fk-button, .fk-icon-button):is(:active, [aria-pressed="true"])::after {
+  opacity: 1;
+}
+:root[data-glass]
+  :is(.key, .chip, .entry-date, .fab, .fk-button, .fk-icon-button):is(
+    :active,
+    [aria-pressed="true"]
+  )::before {
+  opacity: 0;
+}
+
+/* 四角：はみ出し 24＋縁 22 */
+:root[data-glass] :is(.key, .fk-button, .entry-date, .entry-special) {
+  --slice: 138;
+  --skin: var(--g-tile);
+  --skin-on: var(--g-tile-on);
+}
+:root[data-glass] :is(.key, .entry-date, .entry-special) {
+  border-radius: 16px;
+}
+/* 丸い札：20＋20 */
+:root[data-glass] .chip:not(.entry-special) {
+  --out: 20px;
+  --cut: 40px;
+  --slice: 120;
+  --skin: var(--g-pill);
+  --skin-on: var(--g-pill-on);
+}
+/* 丸いボタン：縁だけで絵がすべて埋まる（20＋22） */
+:root[data-glass] .fk-icon-button:not(.fk-icon-button--flat) {
+  --out: 20px;
+  --cut: 42px;
+  --slice: 126;
+  --skin: var(--g-drop);
+  --skin-on: var(--g-drop-on);
+}
+:root[data-glass] .entry-camera.fk-icon-button {
+  width: 44px;
+  height: 44px;
+}
+/* 主ボタン：翡翠の色ガラス。文字は昼も夜も白 */
+:root[data-glass] .fk-button--primary {
+  --skin: var(--g-gemtile);
+  --skin-on: var(--g-gemtile-on);
+}
+:root[data-glass] .fab {
+  --out: 28px;
+  --cut: 56px;
+  --slice: 168;
+  --skin: var(--g-gem);
+  --skin-on: var(--g-gem-on);
+  /* 下を流れる文字が、ボタンの文字と重なって読めなくならないように */
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  position: fixed;
+}
+:root[data-glass] :is(.fab, .fk-button--primary) {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 40, 36, 0.45);
+}
+:root[data-glass] .fk-button--danger {
+  background: color-mix(in srgb, var(--app-error) 86%, transparent);
+  color: var(--app-on-error);
+}
+:root[data-glass] :is(.key, .chip, .fab, .fk-button, .fk-icon-button):active {
+  transform: scale(0.97);
+}
+.key {
+  transition: transform 0.18s var(--app-ease);
+}
+.fk-button:disabled {
+  opacity: 0.6;
+}
+
+/* ---- 板：カードと一覧。はみ出し 28＋縁 34 ---- */
+:root[data-glass] :is(.plate, .list, .cats, .expenses, .memos, .months, .day-memo) {
+  --out: 28px;
+  --cut: 62px;
+  --slice: 186;
+  --skin: var(--g-plate);
+}
+.plate {
+  margin-top: var(--fk-space-6);
+  padding: var(--fk-space-5) var(--fk-space-5) var(--fk-space-4);
+}
+.list,
+.cats,
+.expenses,
+.memos,
+.months {
+  padding: var(--fk-space-2) var(--fk-space-5);
+}
+.day-memo {
+  min-height: 72px;
+  align-items: center;
+  padding-inline: var(--fk-space-5);
+}
+.block:has(> .months) {
+  padding: 0;
+}
+.block:has(> .months) > .block-title {
+  padding-inline: var(--fk-space-5);
+}
+.block > .months {
+  margin-top: var(--fk-space-3);
+}
+.section-title {
+  margin: 0 var(--fk-space-5) var(--fk-space-3);
+}
+/* 板の中の区切りは、ガラスに彫った細い線 */
+:root[data-glass]
+  :is(.list > * + *, .cats > li + li, .expenses > li + li, .memos > li + li, .months > li + li) {
+  background:
+    linear-gradient(var(--app-etch), var(--app-etch)) top / 100% 1px no-repeat,
+    linear-gradient(var(--app-etch-lit), var(--app-etch-lit)) 0 1px / 100% 1px no-repeat;
+}
+
+/* ---- 器 ---- */
+.vessel {
+  /* src/glass/Vessel.tsx の WALL・BRIM と同じ値 */
+  --wall: 16px;
+  --brim: 28px;
+  position: relative;
+  height: 336px;
+  margin-top: var(--fk-space-2);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vessel-glass {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  max-width: none;
+  pointer-events: none;
+}
+.vessel-plain {
+  position: absolute;
+  inset: 0;
+  border: var(--wall) solid var(--app-etch-lit);
+  border-radius: 40px;
+  background: linear-gradient(to top, var(--app-water) calc(var(--fill) * 92%), transparent 0);
+  box-shadow: 0 16px 32px -12px var(--fk-shade);
+}
+.vessel-in {
+  position: absolute;
+  inset: 0;
+  padding: 36px 36px 32px;
+}
+.vessel-label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.vessel-amount {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 58px;
+  line-height: 72px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vessel-amount .yen {
+  font-size: 0.5em;
+  font-weight: 400;
+  vertical-align: 0.5em;
+}
+.vessel-state {
+  min-height: 40px;
+  margin: 0;
+  /* 右の目盛りの分をあける */
+  padding-right: 40px;
+  font-size: 13px;
+  line-height: 20px;
+  word-break: auto-phrase;
+}
+.vessel-foot {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 32px;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+}
+.vessel-foot dt,
+.vessel-foot dd {
+  display: inline;
+  margin: 0;
+}
+.vessel-foot dd {
+  margin-left: var(--fk-space-1);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 目盛り：計量カップのように、器の右の内側に彫る。--at は限度に対する割合 */
+.mark {
+  position: absolute;
+  right: calc(var(--wall) + 4px);
+  bottom: calc(var(--wall) + (100% - var(--wall) * 2 - var(--brim)) * var(--at));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 0;
+  font-size: 11px;
+  line-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mark::after {
+  content: "";
+  width: 12px;
+  height: 1px;
+  background: currentColor;
+  box-shadow: 0 1px 0 var(--app-etch-lit);
+}
+.mark--half::after {
+  width: 6px;
+}
+/* 今日の線：ここまで減ってもよい高さ */
+.mark--today {
+  left: calc(var(--wall) + 4px);
+  right: calc(var(--wall) + 4px);
+  gap: var(--fk-space-2);
+  font-size: 11px;
+  font-weight: 700;
+  transition: bottom 0.9s var(--app-ease);
+}
+.mark--today::before,
+.mark--today::after {
+  content: "";
+  flex: 1;
+  width: auto;
+  height: 0;
+  border-top: 1.5px dashed currentColor;
+  background: none;
+  box-shadow: none;
+}
+.mark--today::before {
+  flex: 0 0 12px;
+}
+
+/* ---- 今日・月末：器の下の板に2つ並べる ---- */
+.home .plate .block-title {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* ---- タブバー：下を流れる中身が透ける、横に寝かせたガラスの棒。選んでいるタブの上に、しずくのレンズ ---- */
+:root[data-glass] .tabbar {
+  border-radius: 32px;
+  box-shadow: none;
+}
+.tabbar > .fk-glass-bd,
+:root[data-theme="dark"] .tabbar > .fk-glass-bd {
+  background: color-mix(in oklab, var(--fk-ground) 46%, transparent);
+  box-shadow: none;
+}
+:root[data-glass] .tabbar::before,
+:root[data-glass] :is(.sheet, .dialog)::before {
+  inset: -28px;
+  padding: 0;
+  background: none;
+  z-index: 1;
+  -webkit-mask: none;
+  mask: none;
+  border-radius: 0;
+  border: 60px solid transparent;
+  border-image: var(--g-bar) 180 fill stretch;
+}
+:root[data-glass] .tab-indicator {
+  border: 0;
+  border-radius: 28px;
+  background: none;
+  box-shadow: none;
+}
+:root[data-glass] .tab-indicator::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  border: 44px solid transparent;
+  border-image: var(--g-bead) 132 fill stretch;
+}
+
+/* ---- シート・ダイアログ：奥が見える厚い板 ---- */
+:root[data-glass] :is(.sheet, .dialog) {
+  border-radius: 26px;
+  box-shadow: none;
+}
+:root[data-glass] :is(.sheet, .dialog)::before {
+  border-width: 62px;
+  border-image: var(--g-plate) 186 fill stretch;
+}
+:root[data-glass] .sheet {
+  border-radius: 26px 26px 0 0;
+}
+/* 下の縁は画面の外へ */
+:root[data-glass] .sheet::before {
+  bottom: -64px;
+}
+.sheet > .fk-glass-bd,
+.dialog > .fk-glass-bd,
+:root[data-theme="dark"] :is(.sheet, .dialog) > .fk-glass-bd {
+  background: color-mix(in oklab, var(--fk-ground) 72%, transparent);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+.sheet-actions {
+  background: none;
+}
+
+/* ---- 暦：ガラスの升。その日に使った分が、薄墨の水になって下から満ちる ---- */
+:root[data-glass] .cal-grid {
+  gap: 4px;
+}
+:root[data-glass] .cal-day:not(.cal-day--out) {
+  --out: 10px;
+  --cut: 28px;
+  --slice: 84;
+  --skin: var(--g-cell);
+}
+:root[data-glass] .cal-day--out::after {
+  display: none;
+}
+:root[data-glass] .cal-day::before {
+  z-index: -2;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  height: calc((100% - 12px) * var(--fill, 0));
+  border-radius: 2px 2px 8px 8px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--fk-ink) 12%, transparent),
+    color-mix(in srgb, var(--fk-ink) 24%, transparent)
+  );
+}
+:root[data-glass] .cal-day.is-over::before {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fk-ink) 34%, transparent);
+}
+:root[data-glass] .cal-day.is-future {
+  opacity: 0.62;
+}
+:root[data-glass] .cal-day.is-dim {
+  opacity: 0.28;
+}
+:root[data-glass] .cal-day[aria-pressed="true"]::after {
+  border-image-source: var(--g-cell-on);
+}
+:root[data-glass] .cal-day[aria-pressed="true"]::before {
+  background: linear-gradient(color-mix(in srgb, var(--app-water) 60%, transparent), var(--app-water));
+}
+
+/* ---- 管：月ごとの棒と月末の見込み。余らせた額が、翡翠の水で入る ---- */
+:root[data-glass] .month-track {
+  --out: 10px;
+  --cut: 18px;
+  --slice: 54;
+  --skin: var(--g-tube);
+  height: 16px;
+}
+:root[data-glass] .month-track::before {
+  z-index: 1;
+}
+:root[data-glass] .month-fill {
+  inset: 2px auto 2px 2px;
+  min-width: 10px;
+  max-width: calc(100% - 4px);
+  background: linear-gradient(90deg, var(--app-water), var(--app-water-deep));
+}
+:root[data-glass] .month-fill--open {
+  background: color-mix(in srgb, var(--app-water) 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--app-water-deep);
+}
+:root[data-glass] .month-goal {
+  z-index: 2;
+}
+/* つかったお金の推移：立てた管に薄墨の水 */
+:root[data-glass] .trend-normal {
+  border-radius: 6px 6px 3px 3px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.55),
+      transparent 22%,
+      transparent 74%,
+      rgba(255, 255, 255, 0.3)
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--fk-ink) 26%, transparent),
+      color-mix(in srgb, var(--fk-ink) 52%, transparent)
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    2px 3px 6px -1px var(--fk-shade);
+}
+
+/* ---- 入力欄とスイッチ ---- */
+:root[data-glass] .fk-input {
+  border: 1px solid var(--app-etch-lit);
+  background: color-mix(in srgb, var(--fk-ink) 5%, transparent);
+  box-shadow:
+    inset 1px 2px 5px var(--app-etch),
+    0 1px 0 var(--app-etch-lit);
+}
+:root[data-glass] .fk-switch::after {
+  background: var(--g-drop) center / 190% no-repeat;
+  box-shadow: none;
+}
+:root[data-glass] .fk-switch[aria-checked="true"] {
+  background: linear-gradient(90deg, var(--app-water), var(--app-water-deep));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark--today {
+    transition: none;
+  }
+}
+/* 背の低い iPhone でも、今日の分までは一画面に入るように */
+@media (max-height: 700px) {
+  .vessel {
+    height: 300px;
+  }
+}
+.vessel--total {
+  height: 284px;
+}
+.vessel--total .vessel-state {
+  padding-right: 0;
+}
+.month-sums {
+  grid-template-columns: 1fr 1fr auto;
+}
+.plate .trend {
+  margin-top: var(--fk-space-6);
+}
+
+.cal-amount {
+  color: var(--fk-ink);
+}
+.records-body :is(.cats, .expenses, .memos, .day-memo) {
+  width: auto;
+  margin-inline: calc(var(--fk-space-2) * -1);
+}
+.records-body .day-memo {
+  width: calc(100% + var(--fk-space-2) * 2);
+}
+/* 幕：奥の部屋を暗くして、手前の板に光を集める */
+.scrim {
+  background: var(--app-scrim);
+}

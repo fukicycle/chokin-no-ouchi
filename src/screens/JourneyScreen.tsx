@@ -1,13 +1,13 @@
 // あゆみ：利用限度に対してどれだけ余らせてきたか、使い方がどう変わってきたかを見る画面（月末や、ふと確かめたくなったときに開く）。
 //
 // 何をどこに置くか
-// - まとめの札（ガラスは一画面にこの一枚）：これまでに余らせたお金。締まった月（先月まで）の
+// - ガラスの器（いちばん上）：これまでに余らせたお金。水の高さは、終わった月の限度の合計に対する割合。締まった月（先月まで）の
 //   「利用限度 − 使った額」の合計で、限度をこえた月はマイナスで数える。実際の貯金額ではない。
 //   特別費（車検・結婚式など）は限度の外の出費として、ここにも数えず別に知らせる
 // - つかったお金の推移：この12ヶ月。利用限度を決める前の月も出る。棒は文字の色（＝使ったお金の色）、
-//   特別費は上に輪郭だけで積む。点線は今の利用限度。高さが決まっているので札のすぐ下に置く
-// - 月ごとの余らせた額：棒の長さは限度に対して余らせた額、細い印は利用限度。限度の中に収まった月には桜が付く。
-//   棒の色は差し色。今月はまだ途中なので、輪郭だけの棒にする。
+//   特別費は上に輪郭だけで積む。点線は今の利用限度。高さが決まっているので器のすぐ下に置く
+// - 月ごとの余らせた額：管の中の水の長さは限度に対して余らせた額、細い印は利用限度。限度の中に収まった月には桜が付く。
+//   棒の色は差し色。今月はまだ途中なので、輪郭だけにする。
 //   月が増えるほど下へ伸びるので、いちばん下に置く（届いたときに上のものを押し下げない）
 // - どの月も、押すとその月の「きろく」が開く（「なぜ多かった？」を確かめに行ける）
 import { useNavigate } from "react-router";
@@ -27,6 +27,7 @@ import {
   type TrendMonth,
 } from "../lib/savings";
 import { dayKeyToDate, useToday } from "../lib/useToday";
+import { Vessel } from "../glass/Vessel";
 import { Amount } from "../ui/Amount";
 import { Icon } from "../ui/Icon";
 import { useRecordsView } from "./recordsView";
@@ -53,6 +54,13 @@ export function JourneyScreen() {
   const scale = Math.max(1, ...months.map((x) => Math.max(x.limit, x.result.remaining)));
   const total = totalRemaining(months);
   const special = totalSpecial(months);
+  // 器の水の高さ：終わった月の限度の合計に対して、余らせた額の割合
+  const saved =
+    total /
+    Math.max(
+      1,
+      closed.reduce((sum, x) => sum + x.limit, 0),
+    );
   const entry = limitFor(limits, current);
   const open = (month: MonthKey) => {
     showMonth(month);
@@ -63,9 +71,8 @@ export function JourneyScreen() {
   return (
     <div className="page journey">
       {!loading && !first ? (
-        <section className="summary fk-glass" aria-label="利用限度">
-          <div className="fk-glass-bd" />
-          <div className="fk-glass-in">
+        <section className="plate" aria-label="利用限度">
+          <div>
             <p className="summary-label">まだ数え始めていません</p>
             <p className="lead">
               利用限度を決めた月から、月が終わるたびに限度に対して余らせた額がここに積み上がります。
@@ -77,29 +84,22 @@ export function JourneyScreen() {
           </div>
         </section>
       ) : (
-        <section className="summary fk-glass" aria-label="これまでに余らせたお金">
-          <div className="fk-glass-bd" />
-          <div className="fk-glass-in">
-            <p className="summary-label">これまでに余らせたお金</p>
-            <p className="summary-amount">
-              <Amount
-                value={total}
-                loading={loading}
-                className={total < 0 ? "is-eaten" : "fk-gradient-text"}
-              />
-            </p>
-            <p className="summary-state">
-              {loading || !since
-                ? "　"
-                : closed.length === 0
-                  ? "今月が終わると、最初の余らせた額がここに入ります"
-                  : `${since.year}年${since.month}月から ${closed.length}ヶ月。限度の中に収まった月は ${closed.filter((x) => x.result.remaining >= 0).length}回。実際の貯金額ではありません${special > 0 ? `。ほかに特別費 ${formatYen(special)}（限度には数えていません）` : ""}`}
-            </p>
-          </div>
-        </section>
+        <Vessel fill={loading ? null : saved} className="vessel--total" label="これまでに余らせたお金">
+          <p className="vessel-label">これまでに余らせたお金</p>
+          <p className="vessel-amount">
+            <Amount value={total} loading={loading} className={total < 0 ? "is-eaten" : undefined} />
+          </p>
+          <p className="vessel-state">
+            {loading || !since
+              ? "　"
+              : closed.length === 0
+                ? "今月が終わると、最初の余らせた額がここに入ります"
+                : `${since.year}年${since.month}月から ${closed.length}ヶ月。限度の中に収まった月は ${closed.filter((x) => x.result.remaining >= 0).length}回。実際の貯金額ではありません${special > 0 ? `。ほかに特別費 ${formatYen(special)}（限度には数えていません）` : ""}`}
+          </p>
+        </Vessel>
       )}
 
-      <section className="block">
+      <section className="plate">
         <h2 className="block-title">つかったお金の推移</h2>
         <Trend
           months={spendingTrend(expenses, TREND_MONTHS, today)}

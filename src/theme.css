@@ -24,10 +24,17 @@
      index.html の theme-color・vite.config.ts の色と同じ値にそろえる */
   --app-top: #f4f9f9;
   /* 補足の文字（地の両端に 4.5:1 以上） */
-  --app-ink-muted: #4d6164;
+  --app-ink-muted: #3f5457;
   /* 限度をこえた分・取り消せない操作・エラー。差し色とは別の色にし、文言とアイコンでも伝える */
   --app-error: #b3261e;
   --app-on-error: #ffffff;
+
+  /* ガラス（src/glass.css）。水は残っているお金。彫った線は、影と、その下の光 */
+  --app-water: #7fd6cb;
+  --app-water-deep: #3fa9a6;
+  --app-etch: rgba(20, 70, 76, 0.16);
+  --app-etch-lit: rgba(255, 255, 255, 0.8);
+  --app-scrim: rgba(12, 48, 54, 0.3);
 
   --app-font-body: "Zen Kaku Gothic New", system-ui, sans-serif;
   --app-font-display: "Zen Old Mincho", serif;
@@ -46,6 +53,12 @@
   --app-ink-muted: #a3b6b5;
   --app-error: #ff9a8b;
   --app-on-error: #3a0905;
+
+  --app-water: #2f8f87;
+  --app-water-deep: #63d2c4;
+  --app-etch: rgba(0, 0, 0, 0.4);
+  --app-etch-lit: rgba(255, 255, 255, 0.1);
+  --app-scrim: rgba(0, 8, 10, 0.55);
 }
 
 /* テーマが「自動」のときは端末の設定に合わせる（上の夜の値と同じ） */
@@ -62,6 +75,12 @@
     --app-ink-muted: #a3b6b5;
     --app-error: #ff9a8b;
     --app-on-error: #3a0905;
+
+    --app-water: #2f8f87;
+    --app-water-deep: #63d2c4;
+    --app-etch: rgba(0, 0, 0, 0.4);
+    --app-etch-lit: rgba(255, 255, 255, 0.1);
+    --app-scrim: rgba(0, 8, 10, 0.55);
   }
 }
 
