@@ -7,12 +7,16 @@ import "@fukicycle/design/css/app.css";
 import "./app/app.css";
 import "./theme.css";
 import "./screens.css";
+import "./glass.css";
+import { startGlass } from "./glass/skins";
 import { router } from "./app/router";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { FeedbackProvider } from "./ui/Feedback";
 import { UpdateProvider } from "./update/UpdateProvider";
 import { AuthProvider } from "./auth/AuthProvider";
 import { RecordsViewProvider } from "./screens/recordsView";
+
+startGlass();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

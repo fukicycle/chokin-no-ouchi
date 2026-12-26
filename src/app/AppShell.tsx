@@ -19,6 +19,7 @@ import { EntryProvider, useEntry } from "../entry/EntryProvider";
 import { NotificationsSheet } from "../notifications/NotificationsSheet";
 import { useNotifications } from "../notifications/NotificationsProvider";
 import { LoginScreen } from "../screens/LoginScreen";
+import { Scene } from "../glass/Scene";
 import { useRecordsView } from "../screens/recordsView";
 import { dayKey } from "../lib/format";
 import { Fab } from "../ui/Fab";
@@ -117,11 +118,17 @@ function Shell() {
 
   // ログイン前はトップバーもタブバーも出さず、ログインのボタンだけにする
   if (gated) {
-    return <div className="shell">{loading ? null : <LoginScreen />}</div>;
+    return (
+      <div className="shell">
+        <Scene />
+        {loading ? null : <LoginScreen />}
+      </div>
+    );
   }
 
   return (
     <div className="shell">
+      <Scene />
       {/* トップバーは地にそのまま置く。スクロールしたら下端に溝（中身が上に潜っている合図） */}
       <header className={scrolled ? "topbar is-scrolled" : "topbar"}>
         <div className="topbar-in">
