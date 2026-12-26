@@ -26,10 +26,9 @@ export type Piece = {
   body?: Rgb;
   /** 画面の中での中心。渡さなければ、模様のない地の上に置いたものとして描く */
   at?: [number, number];
-  /** 器：空洞の縁までの距離・奥行き・水面の高さ（中心から下向き px）・ゆれ */
-  vessel?: { inset: number; depth: number; level: number; waves: Waves; phase: number; sigma: Rgb };
+  /** 器：空洞の縁までの距離・奥行き・水面の高さ（中心から下向き px）。full なら空洞ぜんぶが水 */
+  vessel?: { inset: number; depth: number; level: number; full?: boolean; sigma: Rgb };
 };
-export type Waves = [number, number, number, number];
 
 const GLASS_TINT: Rgb = [0.2, 0.05, 0.05];
 const LIGHT: Rgb = (() => {
@@ -38,13 +37,8 @@ const LIGHT: Rgb = (() => {
   return [v[0] / l, v[1] / l, v[2] / l];
 })();
 
-// 光の色ごとの曲がりやすさ。足すと白。動いている間は3色、止まった絵は5色でなめらかな虹にする
-const THREE: [number, Rgb][] = [
-  [1.46, [1, 0, 0]],
-  [1.53, [0, 1, 0]],
-  [1.62, [0, 0, 1]],
-];
-const FIVE: [number, Rgb][] = [
+// 光の色ごとの曲がりやすさ。足すと白
+const BANDS: [number, Rgb][] = [
   [1.46, [0.6, 0, 0]],
   [1.495, [0.4, 0.3, 0]],
   [1.53, [0, 0.45, 0.1]],
@@ -142,8 +136,8 @@ function create() {
     gl.uniform3fv(at("uTint"), x.tint ?? GLASS_TINT);
     gl.uniform3fv(at("uLight"), LIGHT);
     const v = x.vessel;
-    gl.uniform4f(at("uCav"), v?.inset ?? 0, v?.depth ?? 0, v?.level ?? 0, v?.phase ?? 0);
-    gl.uniform4fv(at("uWave"), v?.waves ?? [0, 0, 0, 0]);
+    gl.uniform4f(at("uCav"), v?.inset ?? 0, v?.depth ?? 0, v?.level ?? 0, 0);
+    gl.uniform1f(at("uFull"), v?.full ? 1 : 0);
     gl.uniform3fv(at("uSigma"), v?.sigma ?? [0, 0, 0]);
   };
   const room = (at: (n: string) => WebGLUniformLocation, r: Room, plain: boolean) => {
@@ -166,7 +160,7 @@ function create() {
   };
 
   /** 集光模様。光の当たる所が 1、影が 0、集まった所は 1 より大きい */
-  const photons = (x: Piece, detail: number, step: number, quick: boolean) => {
+  const photons = (x: Piece, detail: number, step: number) => {
     const W = Math.round((x.w + x.margin * 2) * detail);
     const H = Math.round((x.h + x.margin * 2) * detail);
     gl.activeTexture(gl.TEXTURE0);
@@ -198,7 +192,7 @@ function create() {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.v);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i);
-    for (const [ior, c] of quick ? THREE : FIVE) {
+    for (const [ior, c] of BANDS) {
       gl.uniform1f(photon.at("uIor"), ior);
       gl.uniform3fv(photon.at("uBand"), c);
       gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
@@ -213,8 +207,8 @@ function create() {
     canvas,
     lost: () => gl.isContextLost(),
     /** ガラスを1つ描く。結果は canvas の左上から scale 倍の大きさ */
-    piece(x: Piece, r: Room, scale: number, quick = false) {
-      photons(x, quick ? 1.5 : 2, quick ? 1.6 : 0.8, quick);
+    piece(x: Piece, r: Room, scale: number) {
+      photons(x, 2, 0.8);
       const W = Math.round((x.w + x.margin * 2) * scale);
       const H = Math.round((x.h + x.margin * 2) * scale);
       size(W, H);
